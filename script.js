@@ -151,6 +151,8 @@ ${SCIENCE_TUTOR_RULE}`
     notice: $("#notice"), chatNotice: $("#chatNotice"), chatComposer: $("#chatComposer"),
     imageInput: $("#imageInput"), preview: $("#attachmentPreview"), previewClone: $("#attachmentPreviewClone"),
     settings: $("#settingsModal"), notes: $("#notesModal"), model: $("#modelInput"),
+    aiProvider: $("#aiProvider"), geminiSettings: $("#geminiSettings"), ollamaSettings: $("#ollamaSettings"),
+    geminiApiKey1: $("#geminiApiKey1"), geminiApiKey2: $("#geminiApiKey2"),
     adminPassword: $("#adminPassword"), adminPanel: $("#adminPanel"), adminStatus: $("#adminStatus"),
     settingsStatus: $("#settingsStatus"), avatarUploadList: $("#avatarUploadList"), search: $("#historySearch"),
     searchWrap: $("#historySearchWrap"), notesInput: $("#notesInput"),
@@ -183,7 +185,13 @@ ${SCIENCE_TUTOR_RULE}`
   const shouldPersistDefaultModel = !storedModel || storedModel === previousDefaultModel;
   const storedOllamaUrl = storedSettings && typeof storedSettings.ollamaUrl === "string" ? storedSettings.ollamaUrl.trim() : "";
   const shouldPersistSettings = shouldPersistDefaultModel || storedOllamaUrl !== OLLAMA_ENDPOINT;
-  let settings = { model: shouldPersistDefaultModel ? defaults.model : storedModel, ollamaUrl: OLLAMA_ENDPOINT };
+  let settings = {
+    model: shouldPersistDefaultModel ? defaults.model : storedModel,
+    ollamaUrl: OLLAMA_ENDPOINT,
+    aiProvider: savedSettings && savedSettings.aiProvider === "gemini" ? "gemini" : "ollama",
+    geminiApiKey1: savedSettings && typeof savedSettings.geminiApiKey1 === "string" ? savedSettings.geminiApiKey1 : "",
+    geminiApiKey2: savedSettings && typeof savedSettings.geminiApiKey2 === "string" ? savedSettings.geminiApiKey2 : ""
+  };
   const savedPrompts = readJSON(STORE.prompts, {});
   const customPrompts = savedPrompts && typeof savedPrompts === "object" && !Array.isArray(savedPrompts) ? savedPrompts : {};
   const savedAccountRecord = readJSON(STORE.account, null);
@@ -598,7 +606,7 @@ ${SCIENCE_TUTOR_RULE}`
     setText(".settings-modal .modal-kicker", detail("customize"));
     setText("#settingsTitle", detail("settingsTitle"));
     setText('label[for="modelInput"]', detail("modelLabel"));
-    setText(".settings-modal .modal-body > .field-help", detail("modelHelp"));
+    setText("#ollamaSettings > .field-help", detail("modelHelp"));
     setText('label[for="adminPassword"]', detail("adminLabel"));
     el.adminPassword.placeholder = detail("passwordPlaceholder");
     setText("#adminPromptHeading", activeLocale === "vi" ? "System Prompt nhân vật" : "Character system prompts");
@@ -1900,7 +1908,7 @@ ${SCIENCE_TUTOR_RULE}`
     setSendingState(true);
     scrollBottom(true);
     try {
-      const answer = await requestOllama(chat, controller.signal, createStreamingRenderer(chat));
+      const answer = await requestAssistantResponse(chat, controller.signal, createStreamingRenderer(chat));
       chat.messages.push({ role: "assistant", text: answer });
       chat.updatedAt = Date.now();
       persist(STORE.chats, chats);
@@ -1921,6 +1929,135 @@ ${SCIENCE_TUTOR_RULE}`
       el.input.focus();
     }
   }
+  function getChatSystemPrompt(chat) {
+    let memory = "";
+    try { memory = localStorage.getItem(STORE.memory) || ""; }
+    catch (error) { console.error("Không thể đọc bộ nhớ dài hạn:", error); }
+    return [OUTPUT_QUALITY_RULE, getCharacter(chat.characterId).prompt,
+      memory ? `User memory to remember across conversations:\n${memory}` : "",
+      LANGUAGE_RULE, CONVERSATION_RULES].filter(Boolean).join("\n\n");
+  }
+  async function requestAssistantResponse(chat, signal, onToken) {
+    if (settings.aiProvider !== "gemini") return requestOllama(chat, signal, onToken);
+    const contents = chat.messages.slice(-6).map((message) => {
+      const parts = [{ text: message.text || "" }];
+      if (message.image && typeof message.image.data === "string") {
+        const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]+)$/.exec(message.image.data);
+        if (!match) throw new Error("Dữ liệu ảnh không hợp lệ khi gửi tới Gemini.");
+        parts.push({ inlineData: { mimeType: match[1], data: match[2].replace(/\s/g, "") } });
+      }
+      return { role: message.role === "assistant" ? "model" : "user", parts };
+    });
+    return requestGemini(getChatSystemPrompt(chat), contents, signal, onToken);
+  }
+  function isGeminiQuotaError(error) {
+    return Boolean(error && (error.status === 429 || error.code === "RESOURCE_EXHAUSTED"
+      || /RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(error.message || "")));
+  }
+  async function requestGeminiWithKey(apiKey, systemPrompt, contents, signal, onToken) {
+    const url = new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent");
+    url.searchParams.set("alt", "sse");
+    url.searchParams.set("key", apiKey);
+    let response;
+    try {
+      response = await fetch(url.toString(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: { temperature: 0.45 }
+        }),
+        signal
+      });
+    } catch (error) {
+      if (error && error.name === "AbortError") throw error;
+      throw error instanceof Error ? error : new Error(String(error));
+    }
+    if (!response.ok) {
+      let payload;
+      try { payload = await response.json(); }
+      catch (error) { payload = null; }
+      const detail = payload && payload.error ? payload.error : {};
+      const message = typeof detail.message === "string"
+        ? detail.message : `Gemini trả về lỗi HTTP ${response.status}.`;
+      const requestError = new Error(message);
+      requestError.status = response.status;
+      requestError.code = typeof detail.status === "string" ? detail.status : "";
+      throw requestError;
+    }
+    if (!response.body || typeof response.body.getReader !== "function") {
+      throw new Error("Trình duyệt không hỗ trợ đọc phản hồi Gemini theo luồng.");
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let eventData = [];
+    let answer = "";
+    const processEvent = () => {
+      if (!eventData.length) return;
+      const raw = eventData.join("\n");
+      eventData = [];
+      if (raw === "[DONE]") return;
+      let payload;
+      try { payload = JSON.parse(raw); }
+      catch (error) { throw new Error("Gemini trả về dữ liệu streaming không hợp lệ."); }
+      if (payload.error) {
+        const requestError = new Error(payload.error.message || "Gemini trả về lỗi khi streaming.");
+        requestError.status = payload.error.code || 0;
+        requestError.code = payload.error.status || "";
+        throw requestError;
+      }
+      const parts = payload.candidates && payload.candidates[0]
+        && payload.candidates[0].content && payload.candidates[0].content.parts;
+      if (!Array.isArray(parts)) return;
+      parts.forEach((part) => {
+        if (typeof part.text === "string") answer += part.text;
+      });
+      if (answer && typeof onToken === "function") onToken(answer);
+    };
+    const processLine = (line) => {
+      if (!line) { processEvent(); return; }
+      if (line.startsWith("data:")) eventData.push(line.slice(5).replace(/^\s/, ""));
+    };
+    while (true) {
+      const result = await reader.read();
+      buffer += decoder.decode(result.value, { stream: !result.done });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      lines.forEach((line) => processLine(line.replace(/\r$/, "")));
+      if (result.done) break;
+    }
+    if (buffer) processLine(buffer.replace(/\r$/, ""));
+    processEvent();
+    if (!answer.trim()) throw new Error("Gemini không trả về nội dung.");
+    return answer.trim();
+  }
+  async function requestGemini(systemPrompt, contents, signal, onToken) {
+    const keys = [settings.geminiApiKey1, settings.geminiApiKey2]
+      .map((key) => typeof key === "string" ? key.trim() : "");
+    const candidates = keys.map((key, index) => ({ key, index }))
+      .filter((entry, index, list) => entry.key && list.findIndex((item) => item.key === entry.key) === index);
+    if (!candidates.length) {
+      throw new Error("Chưa nhập API key Gemini. Hãy thêm Key 1 hoặc Key 2 trong Cài đặt.");
+    }
+    for (let index = 0; index < candidates.length; index += 1) {
+      let receivedText = false;
+      try {
+        return await requestGeminiWithKey(candidates[index].key, systemPrompt, contents, signal, (text) => {
+          receivedText = Boolean(text);
+          if (typeof onToken === "function") onToken(text);
+        });
+      } catch (error) {
+        if (error && error.name === "AbortError") throw error;
+        if (!isGeminiQuotaError(error)) throw error;
+        if (receivedText || index === candidates.length - 1) {
+          throw new Error(`Gemini đã hết quota${candidates[index].index === 0 && !keys[1] ? " và chưa có Key 2 dự phòng" : ""}. Kiểm tra quota hoặc nhập thêm API key trong Cài đặt.`);
+        }
+      }
+    }
+    throw new Error("Không thể hoàn tất yêu cầu Gemini.");
+  }
   async function requestOllama(chat, signal, onToken) {
     const recent = chat.messages.slice(-6).map((message) => ({
       role: message.role,
@@ -1928,12 +2065,7 @@ ${SCIENCE_TUTOR_RULE}`
       ...(message.image ? { images: [message.image.data] } : {})
     }));
     let response;
-    let memory = "";
-    try { memory = localStorage.getItem(STORE.memory) || ""; }
-    catch (error) { console.error("Không thể đọc bộ nhớ dài hạn:", error); }
-    const systemPrompt = [OUTPUT_QUALITY_RULE, getCharacter(chat.characterId).prompt,
-      memory ? `User memory to remember across conversations:\n${memory}` : "",
-      LANGUAGE_RULE, CONVERSATION_RULES].filter(Boolean).join("\n\n");
+    const systemPrompt = getChatSystemPrompt(chat);
     try {
       response = await fetch(getOllamaChatUrl(), {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -2038,40 +2170,52 @@ ${SCIENCE_TUTOR_RULE}`
       video: `Tạo giáo án video đúng 5 cảnh theo thứ tự: (1) ví dụ thực tế gần gũi, (2) khái niệm cốt lõi, (3) chứng minh và thiết lập công thức từng bước, (4) hệ thống kiến thức/công thức liên quan, (5) bài tập cơ bản có lời giải chi tiết. Mỗi cảnh phải có đủ title, formula (LaTeX hoặc chuỗi rỗng), diagramType:"board", subtitle, narration, boardLines (mảng 2–5 dòng ngắn), duration (8 giây). Trả duy nhất JSON hợp lệ, không markdown, theo mẫu {"title":"...","scenes":[{"title":"Ví dụ thực tế","formula":"$v=\\\\frac{s}{t}$","diagramType":"board","subtitle":"...","narration":"Lời giảng nói tự nhiên, ấm áp, tối đa hai câu ngắn.","boardLines":["Ý chính ngắn","$v=\\\\frac{s}{t}$"],"duration":8}]}. Viết narration như thầy cô đang giảng trực tiếp, giải thích rõ ý; không đọc mã LaTeX thành tiếng. Board chỉ có chữ và công thức sạch, không yêu cầu đồ thị, biểu đồ hay hình minh họa rối mắt. Dùng ${language === "vi" ? "tiếng Việt" : "tiếng Anh"} tự nhiên.`,
       flashcards: `Tạo 6 thẻ ghi nhớ để ôn nội dung bên dưới. Chỉ trả JSON hợp lệ, không dùng markdown, theo mẫu {"cards":[{"front":"...","back":"..."}]}. Mặt trước là câu hỏi hoặc khái niệm ngắn; mặt sau là lời giải thích chính xác, súc tích. Dùng ${language === "vi" ? "tiếng Việt tự nhiên" : "natural English"}.`
     };
-    let response;
-    try {
-      response = await fetch(getOllamaChatUrl(), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: type === "video" ? "gemma3:4b" : settings.model,
-          stream: false,
-          options: { temperature: 0.35, top_p: 0.9, repeat_penalty: 1.1, num_ctx: 2048 },
-          messages: [
-            { role: "system", content: instructions[type] },
-            { role: "user", content: String(sourceText).slice(0, 12000) }
-          ]
-        }),
-        signal
-      });
-    } catch (error) {
-      if (type === "video" && !(signal && signal.aborted)) return createFallbackLesson(sourceText, error);
-      throw error;
+    let content = "";
+    if (settings.aiProvider === "gemini") {
+      try {
+        content = await requestGemini(instructions[type], [
+          { role: "user", parts: [{ text: String(sourceText).slice(0, 12000) }] }
+        ], signal);
+      } catch (error) {
+        if (type === "video" && !(signal && signal.aborted)) return createFallbackLesson(sourceText, error);
+        throw error;
+      }
+    } else {
+      let response;
+      try {
+        response = await fetch(getOllamaChatUrl(), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: type === "video" ? "gemma3:4b" : settings.model,
+            stream: false,
+            options: { temperature: 0.35, top_p: 0.9, repeat_penalty: 1.1, num_ctx: 2048 },
+            messages: [
+              { role: "system", content: instructions[type] },
+              { role: "user", content: String(sourceText).slice(0, 12000) }
+            ]
+          }),
+          signal
+        });
+      } catch (error) {
+        if (type === "video" && !(signal && signal.aborted)) return createFallbackLesson(sourceText, error);
+        throw error;
+      }
+      if (!response.ok) {
+        const error = new Error(`Ollama trả về lỗi HTTP ${response.status}.`);
+        if (type === "video") return createFallbackLesson(sourceText, error);
+        throw error;
+      }
+      let payload;
+      try { payload = await response.json(); }
+      catch (error) {
+        console.error("Không thể đọc phản hồi JSON từ Ollama:", error);
+        if (type === "video") return createFallbackLesson(sourceText, error);
+        throw new Error(`Ollama trả về phản hồi không hợp lệ (HTTP ${response.status}).`);
+      }
+      content = payload && payload.message && typeof payload.message.content === "string"
+        ? payload.message.content.trim() : "";
     }
-    if (!response.ok) {
-      const error = new Error(`Ollama trả về lỗi HTTP ${response.status}.`);
-      if (type === "video") return createFallbackLesson(sourceText, error);
-      throw error;
-    }
-    let payload;
-    try { payload = await response.json(); }
-    catch (error) {
-      console.error("Không thể đọc phản hồi JSON từ Ollama:", error);
-      if (type === "video") return createFallbackLesson(sourceText, error);
-      throw new Error(`Ollama trả về phản hồi không hợp lệ (HTTP ${response.status}).`);
-    }
-    const content = payload && payload.message && typeof payload.message.content === "string"
-      ? payload.message.content.trim() : "";
     if (type === "video") {
       if (!content) return createFallbackLesson(sourceText, new Error("Ollama không trả về nội dung kịch bản."));
       try {
@@ -3073,7 +3217,7 @@ ${SCIENCE_TUTOR_RULE}`
     el.messages.append(typingIndicator(getCharacter(chat.characterId)));
     setSendingState(true);
     try {
-      const answer = await requestOllama(chat, controller.signal, createStreamingRenderer(chat));
+      const answer = await requestAssistantResponse(chat, controller.signal, createStreamingRenderer(chat));
       chat.messages.push({ role: "assistant", text: answer });
       chat.updatedAt = Date.now();
       persist(STORE.chats, chats);
@@ -3095,6 +3239,17 @@ ${SCIENCE_TUTOR_RULE}`
   }
   function openSettings(unlock = false) {
     el.model.value = settings.model;
+    el.aiProvider.value = settings.aiProvider;
+    el.geminiApiKey1.value = settings.geminiApiKey1;
+    el.geminiApiKey2.value = settings.geminiApiKey2;
+    [el.geminiApiKey1, el.geminiApiKey2].forEach((input) => { input.type = "password"; });
+    document.querySelectorAll("[data-toggle-password]").forEach((button) => {
+      button.setAttribute("aria-pressed", "false");
+      button.textContent = "👁";
+      button.setAttribute("aria-label", button.dataset.togglePassword === "geminiApiKey2"
+        ? "Hiện khóa API dự phòng" : "Hiện khóa API");
+    });
+    updateProviderSettingsVisibility();
     el.settingsStatus.textContent = "";
     el.backupStatus.textContent = "";
     el.adminPassword.value = "";
@@ -3104,6 +3259,11 @@ ${SCIENCE_TUTOR_RULE}`
     applyLanguage(activeDictionary);
     showAnimatedPanel(el.settings);
     $("#closeSettingsButton").focus();
+  }
+  function updateProviderSettingsVisibility() {
+    const useGemini = el.aiProvider.value === "gemini";
+    el.geminiSettings.hidden = !useGemini;
+    el.ollamaSettings.hidden = useGemini;
   }
   function setAdminState() {
     el.adminPanel.hidden = !adminUnlocked;
@@ -3252,9 +3412,20 @@ ${SCIENCE_TUTOR_RULE}`
   }
   function saveSettings() {
     const model = el.model.value.trim();
-    if (!model) { el.settingsStatus.textContent = "Tên model không được để trống."; return; }
-    settings.model = model;
-    if (!persistSettings()) return;
+    const aiProvider = el.aiProvider.value === "gemini" ? "gemini" : "ollama";
+    if (aiProvider === "ollama" && !model) {
+      el.settingsStatus.textContent = "Tên model không được để trống.";
+      return;
+    }
+    const previousSettings = settings;
+    settings = {
+      ...settings,
+      ...(aiProvider === "ollama" ? { model } : {}),
+      aiProvider,
+      geminiApiKey1: el.geminiApiKey1.value.trim(),
+      geminiApiKey2: el.geminiApiKey2.value.trim()
+    };
+    if (!persistSettings()) { settings = previousSettings; return; }
     el.settingsStatus.textContent = activeLocale === "vi" ? "Đã lưu." : "Saved.";
   }
   function openMemory() {
@@ -3461,6 +3632,18 @@ ${SCIENCE_TUTOR_RULE}`
   $("#openSettingsButton").addEventListener("click", () => openSettings());
   $("#closeSettingsButton").addEventListener("click", () => hideAnimatedPanel(el.settings));
   $("#saveSettingsButton").addEventListener("click", saveSettings);
+  el.aiProvider.addEventListener("change", updateProviderSettingsVisibility);
+  document.querySelectorAll("[data-toggle-password]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const input = document.getElementById(button.dataset.togglePassword);
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.setAttribute("aria-pressed", String(show));
+      button.setAttribute("aria-label", show
+        ? (input.id === "geminiApiKey2" ? "Ẩn khóa API dự phòng" : "Ẩn khóa API")
+        : (input.id === "geminiApiKey2" ? "Hiện khóa API dự phòng" : "Hiện khóa API"));
+    });
+  });
   el.adminPromptCharacter.addEventListener("change", renderAdminPromptEditor);
   $("#saveAdminPromptButton").addEventListener("click", saveAdminPrompt);
   el.adminPassword.addEventListener("input", () => {

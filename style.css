@@ -201,6 +201,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .field-label { display: block; margin-bottom: 7px; color: #d5d5d7; font-size: 12px; }
 .text-field, .notes-input { width: 100%; padding: 10px 11px; border: 1px solid #3a3a3d; border-radius: 8px; background: #141415; color: #eee; font-size: 13px; }
 .field-help { margin: 7px 0 18px; color: #89898d; font-size: 11px; line-height: 1.5; }
+.provider-settings { margin-top: 16px; }
+.provider-settings .field-label:not(:first-child) { margin-top: 15px; }
+.provider-settings .field-help { margin-bottom: 0; }
+.provider-settings .field-help a { color: #b7c8ff; }
+.password-field { position: relative; }
+.password-field .text-field { padding-right: 45px; }
+.password-toggle { position: absolute; top: 50%; right: 7px; width: 32px; height: 32px; display: grid; place-items: center; transform: translateY(-50%); border: 0; border-radius: 6px; background: transparent; color: #aaa; cursor: pointer; }
+.password-toggle:hover { background: #303033; color: white; }
 .admin-auth { margin-top: 20px; padding-top: 17px; border-top: 1px solid #303033; }
 .admin-auth .field-help { margin-bottom: 0; }
 .admin-panel { padding-top: 17px; }
