@@ -4,7 +4,7 @@
 
 1. Install Node.js 20 or newer and PostgreSQL.
 2. Copy `.env.example` to `.env`.
-3. Set `DATABASE_URL`, `GEMINI_API_KEY`, and `ADMIN_PASSWORD` in `.env`. Existing `GEMINI_API_KEY_1` and `GEMINI_API_KEY_2` variables are accepted as fallback names. Keep real keys and passwords out of browser settings and source control.
+3. Set `DATABASE_URL` and `GEMINI_API_KEY` in `.env`. Set `ADMIN_PASSWORD` too if you want to unlock the admin panel. Existing `GEMINI_API_KEY_1` and `GEMINI_API_KEY_2` variables are accepted as fallback names. Keep real keys and passwords out of browser settings and source control.
 4. Run `npm install`, then `npm start`.
 5. Open `http://127.0.0.1:3000`.
 
@@ -21,8 +21,8 @@ Wrangler runs `npm run worker:build` automatically before local development or d
 
 1. Run `npm install` and `npx wrangler login`.
 2. For local Worker development, copy `.dev.vars.example` to `.dev.vars` and add `GEMINI_API_KEY` and `ADMIN_PASSWORD` there. `.dev.vars` is ignored by Git; Wrangler loads it instead of `.env` when both files exist.
-3. For the deployed Worker, run `npx wrangler secret put GEMINI_API_KEY` and `npx wrangler secret put ADMIN_PASSWORD`, entering each value at Wrangler's prompt. Do not put secrets in `wrangler.jsonc`, GitHub Actions, or chat messages.
+3. For the deployed Worker, set `GEMINI_API_KEY` with `npx wrangler secret put GEMINI_API_KEY`. To enable the password-gated admin panel, also run `npx wrangler secret put ADMIN_PASSWORD`. Enter values at Wrangler's prompt; do not put secrets in `wrangler.jsonc`, GitHub Actions, or chat messages.
 4. Run `npm run worker:dev` to test locally or `npm run worker:deploy` to publish manually.
 5. To deploy through GitHub Actions, add `CLOUDFLARE_API_TOKEN` as a repository secret and `CLOUDFLARE_ACCOUNT_ID` as a repository variable. The Gemini key remains a Cloudflare Worker secret; the workflow never receives it.
 
-The Worker applies an approximate 30-requests-per-minute per-IP chat limit and a separate five-attempt-per-minute admin-password limit. The admin panel reports only whether the shared Gemini key is configured; changing the key remains a Cloudflare secret-management task. These limits are not user authentication or per-account quotas; configure Cloudflare protections and billing alerts before sharing the public URL.
+The Worker requires the Gemini secret to deploy. The admin password is optional for deployment, but required to unlock the admin panel. It applies an approximate 30-requests-per-minute per-IP chat limit and a separate five-attempt-per-minute admin-password limit. The admin panel reports only whether the shared Gemini key is configured; changing the key remains a Cloudflare secret-management task. These limits are not user authentication or per-account quotas; configure Cloudflare protections and billing alerts before sharing the public URL.

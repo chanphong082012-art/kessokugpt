@@ -10,7 +10,7 @@
     "GEMINI_MODEL": "gemini-3.5-flash-lite"
   },
   "secrets": {
-    "required": ["GEMINI_API_KEY", "ADMIN_PASSWORD"]
+    "required": ["GEMINI_API_KEY"]
   },
   "ratelimits": [
     {
