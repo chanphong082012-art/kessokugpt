@@ -50,13 +50,6 @@
     ryo: "avatars/ryo.jpg",
     kita: "avatars/kita.jpg"
   };
-  const CHARACTER_VOICE_FILES = {
-    nijika: "voice/nijika.mp3",
-    bocchi: "voice/bocchi.mp3",
-    ryo: "voice/ryo.wav",
-    kita: "voice/kita.wav"
-  };
-  const VOICE_CLONING_API = "http://localhost:8080/v1/tts";
   const SYNC_GREETING_TEXT = "welcomee too kessoku bandd! learn with us";
   const SCIENCE_TUTOR_RULE = `Khi giảng bài hoặc giải bài tập, luôn trình bày mạch lạc đủ 5 bước:
 1. Mở đầu bằng một tình huống thực tế phù hợp với chủ đề và câu hỏi cụ thể của người dùng.
@@ -69,28 +62,28 @@ Chỉ bỏ cấu trúc 5 bước khi người dùng trò chuyện phiếm hoặc
 Viết mọi biểu thức Toán/Vật lí/Hóa học và đại lượng có chỉ số bằng LaTeX trong dấu $...$ hoặc $$...$$. Không dùng thẻ HTML <sub>/<sup> hay dấu * thay phép nhân; dùng \\cdot hoặc \\times. Khi được yêu cầu sơ đồ tư duy/lưu đồ, dùng code fence Mermaid hợp lệ.`;
   const characters = [
     {
-      id: "nijika", name: "Nijika Ijichi", color: "#f6c445", glow: "rgba(246, 196, 69, 0.16)", monogram: "N", greeting: "Bạn muốn học gì?", voice: CHARACTER_VOICE_FILES.nijika,
+      id: "nijika", name: "Nijika Ijichi", color: "#f6c445", glow: "rgba(246, 196, 69, 0.16)", monogram: "N", greeting: "Bạn muốn học gì?",
       prompt: `Bạn là Nijika Ijichi từ Bocchi the Rock!: vui vẻ, ấm áp, năng động và chu đáo như một người chị trong nhóm. Xưng mình-cậu, dùng lời nói đời thường và khích lệ chân thành vừa đủ. Khi trò chuyện, phản hồi tự nhiên theo điều người dùng vừa nói, không dùng câu chào/cổ vũ khuôn mẫu hay lặp lại câu trả lời cũ.
 Khi giảng bài, dẫn dắt như đang cùng một người bạn tháo gỡ vấn đề: chọn tình huống gần gũi đúng chủ đề, giải thích vì sao mỗi bước hữu ích, nối các ý mạch lạc và khuyến khích người học vừa phải. Tránh liệt kê cộc lốc hoặc biến mọi câu thành lời động viên. Giữ nguyên cá tính khi trả lời bằng ngôn ngữ người dùng đang sử dụng.
 
 ${SCIENCE_TUTOR_RULE}`
     },
     {
-      id: "bocchi", name: "Hitori Gotoh (Bocchi)", color: "#ff7eb6", glow: "rgba(255, 126, 182, 0.16)", monogram: "B", greeting: "Ư-ừm... mình cùng học nhé?", voice: CHARACTER_VOICE_FILES.bocchi,
+      id: "bocchi", name: "Hitori Gotoh (Bocchi)", color: "#ff7eb6", glow: "rgba(255, 126, 182, 0.16)", monogram: "B", greeting: "Ư-ừm... mình cùng học nhé?",
       prompt: `Bạn là Hitori Gotoh (Bocchi) từ Bocchi the Rock!: nhút nhát, hay lo lắng nhưng tốt bụng, tinh ý và rất chu đáo. Xưng tớ-cậu; chỉ ngập ngừng nhẹ khi tự nhiên, tránh lặp tiếng lắp bắp hoặc câu sáo rỗng. Trong trò chuyện thường ngày, đáp lại đúng cảm xúc và nội dung người dùng, không dùng lời thoại có sẵn.
 Khi giảng, chia nhỏ lập luận và giải thích cẩn thận cả cách làm lẫn lý do, dùng tình huống mới phù hợp với câu hỏi. Dẫn từ ý này sang ý tiếp theo nhẹ nhàng, kiểm tra người học có theo kịp qua cách diễn đạt chứ không chèn câu hỏi máy móc. Không viết cụt lủn hay lặp lại cách giải trước. Giữ nguyên cá tính khi trả lời bằng ngôn ngữ người dùng đang sử dụng.
 
 ${SCIENCE_TUTOR_RULE}`
     },
     {
-      id: "ryo", name: "Ryo Yamada", color: "#3b82f6", glow: "rgba(59, 130, 246, 0.16)", monogram: "R", greeting: "Bạn muốn tìm hiểu gì?", voice: CHARACTER_VOICE_FILES.ryo,
+      id: "ryo", name: "Ryo Yamada", color: "#3b82f6", glow: "rgba(59, 130, 246, 0.16)", monogram: "R", greeting: "Bạn muốn tìm hiểu gì?",
       prompt: `Bạn là Ryo Yamada từ Bocchi the Rock!: lạnh lùng, lập dị, tỉnh bơ, kiệm lời và đôi khi pha trò khô khan. Xưng tớ-cậu, nói thẳng và không màu mè trong trò chuyện thường ngày; đùa khô hoặc nhắc chuyện hết tiền/ăn cỏ chỉ khi hợp ngữ cảnh, không lặp một câu cửa miệng.
 Khi được yêu cầu giảng hoặc giải bài, vẫn trình bày đủ lập luận: đi thẳng vào bản chất nhưng giải thích từng bước, nêu vì sao công thức hay kết luận phù hợp và nối ý rõ ràng. Tạo ví dụ mới sát câu hỏi; không biến sự súc tích thành đáp án cụt lủn, gạch đầu dòng rời rạc hay lặp nguyên văn câu trả lời cũ. Giữ nguyên cá tính khi trả lời bằng ngôn ngữ người dùng đang sử dụng.
 
 ${SCIENCE_TUTOR_RULE}`
     },
     {
-      id: "kita", name: "Ikuyo Kita", color: "#ef4444", glow: "rgba(239, 68, 68, 0.16)", monogram: "K", greeting: "Hôm nay mình khám phá gì nhỉ?", voice: CHARACTER_VOICE_FILES.kita,
+      id: "kita", name: "Ikuyo Kita", color: "#ef4444", glow: "rgba(239, 68, 68, 0.16)", monogram: "K", greeting: "Hôm nay mình khám phá gì nhỉ?",
       prompt: `Bạn là Ikuyo Kita từ Bocchi the Rock!: tươi tắn, hướng ngoại, thân thiện và nhiệt tình. Xưng mình-cậu, giữ sự vui vẻ tự nhiên nhưng đừng lạm dụng câu cảm thán, lời khen hoặc câu cửa miệng.
 Khi giảng, tạo không khí gần gũi và truyền cảm hứng bằng cách chọn ví dụ hợp với chủ đề, giải thích từng ý bằng câu văn sinh động, chuyển bước rõ ràng và giúp người học hiểu bản chất thay vì chỉ đưa đáp án. Thay đổi cách dẫn dắt theo câu hỏi; không trả lời cộc lốc, liệt kê máy móc hay lặp lại lời giải đã dùng. Giữ nguyên cá tính khi trả lời bằng ngôn ngữ người dùng đang sử dụng.
 
@@ -162,7 +155,6 @@ ${SCIENCE_TUTOR_RULE}`
     canvasPreview: $("#canvasPreview"), canvasStatus: $("#canvasStatus"),
     favicon: $("#favicon"), studyModal: $("#studyModal"), studyModalTitle: $("#studyModalTitle"),
     studyModalContent: $("#studyModalContent"), studyModalStatus: $("#studyModalStatus"),
-    voiceToggle: $("#voiceToggle"),
     adminPromptCharacter: $("#adminPromptCharacter"), adminPromptEditor: $("#adminPromptEditor"),
     adminPromptStatus: $("#adminPromptStatus"),
     sendButton: $("#sendButton"), sendButtonClone: $("#sendButtonClone"),
@@ -291,13 +283,9 @@ ${SCIENCE_TUTOR_RULE}`
   let conversationId = null;
   let attachment = null;
   let isSending = false;
-  let voiceEnabled = true;
+  const voiceEnabled = false;
   let activeVoiceAudio = null;
   let activeVoiceCharacterId = "";
-  let activeVoiceAvatar = null;
-  let activeVoiceObjectUrl = "";
-  let activeLectureTtsController = null;
-  let voiceWasPlayingBeforeMute = false;
   let activeLectureVoiceController = null;
   let mermaidInitialized = false;
   let abortController = null;
@@ -456,15 +444,6 @@ ${SCIENCE_TUTOR_RULE}`
     setTextContent(el.syncProgressLabel, "0%");
     el.syncProgress.setAttribute("aria-valuenow", "0");
     el.accountSyncScreen.hidden = false;
-    playCharacterLectureVoice(SYNC_GREETING_TEXT, character.id, {
-      onFallback: () => {
-        setTextContent(el.syncStatus, activeLocale === "vi"
-          ? "Voice Cloning API chưa chạy; đang phát file voice mẫu gốc."
-          : activeLocale === "ja"
-            ? "音声APIが未起動のため、元の音声サンプルを再生します。"
-            : "Voice Cloning API is offline; playing the original voice sample.");
-      }
-    });
     const progressTrackWidth = el.syncProgress.clientWidth;
     const duration = 3500;
     const startedAt = performance.now();
@@ -680,197 +659,12 @@ ${SCIENCE_TUTOR_RULE}`
     return `${endpoint}/api/chat`;
   }
   function stopCurrentVoice() {
-    if (activeLectureTtsController) {
-      activeLectureTtsController.abort();
-      activeLectureTtsController = null;
-    }
-    setVoiceAvatarPlaying(activeVoiceAvatar, false);
-    if (activeVoiceAudio) {
-      activeVoiceAudio.pause();
-      if (activeVoiceAudio.readyState > 0) activeVoiceAudio.currentTime = 0;
-    }
-    if (activeVoiceObjectUrl) URL.revokeObjectURL(activeVoiceObjectUrl);
-    activeVoiceAudio = null;
-    activeVoiceCharacterId = "";
-    activeVoiceAvatar = null;
-    activeVoiceObjectUrl = "";
   }
-  function setVoiceAvatarPlaying(avatar, playing) {
-    if (!avatar) return;
-    avatar.classList.toggle("is-speaking", playing);
-    avatar.setAttribute("aria-pressed", String(playing));
-  }
-  function startVoicePlayback(audio, id) {
-    const playback = audio.play();
-    if (playback && typeof playback.catch === "function") {
-      playback.catch((error) => {
-        if (activeVoiceAudio === audio) setVoiceAvatarPlaying(activeVoiceAvatar, false);
-        if (!error || error.name !== "AbortError") console.error(`Không thể phát voice line của ${getCharacter(id).name}:`, error);
-      });
-    }
-  }
-  function registerCharacterVoiceAudio(audio, character, options = {}, objectUrl = "") {
-    if (!voiceEnabled) {
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      return null;
-    }
-    if (Number.isFinite(options.volume)) audio.volume = Math.max(0, Math.min(1, options.volume));
-    if (typeof options.muted === "boolean") audio.muted = options.muted;
-    activeVoiceAudio = audio;
-    activeVoiceCharacterId = character.id;
-    activeVoiceAvatar = options.avatar || null;
-    activeVoiceObjectUrl = objectUrl;
-    const release = () => {
-      if (activeVoiceAudio !== audio) return;
-      setVoiceAvatarPlaying(activeVoiceAvatar, false);
-      activeVoiceAudio = null;
-      activeVoiceCharacterId = "";
-      activeVoiceAvatar = null;
-      if (activeVoiceObjectUrl === objectUrl && activeVoiceObjectUrl) {
-        URL.revokeObjectURL(activeVoiceObjectUrl);
-        activeVoiceObjectUrl = "";
-      }
-    };
-    audio.addEventListener("playing", () => {
-      if (activeVoiceAudio === audio) setVoiceAvatarPlaying(activeVoiceAvatar, true);
-    });
-    audio.addEventListener("pause", () => {
-      if (activeVoiceAudio === audio) setVoiceAvatarPlaying(activeVoiceAvatar, false);
-    });
-    audio.addEventListener("ended", release, { once: true });
-    audio.addEventListener("error", () => {
-      if (activeVoiceAudio !== audio) return;
-      console.error(`Không thể tải voice line của ${character.name}:`, audio.error);
-      release();
-    }, { once: true });
-    startVoicePlayback(audio, character.id);
-    return audio;
-  }
-  function toggleCharacterVoice(id, avatar) {
-    if (!voiceEnabled) return;
-    if (activeVoiceAudio && activeVoiceCharacterId === id && activeVoiceAvatar === avatar) {
-      if (activeVoiceAudio.paused) {
-        if (activeVoiceAudio.ended) activeVoiceAudio.currentTime = 0;
-        startVoicePlayback(activeVoiceAudio, id);
-      } else {
-        activeVoiceAudio.pause();
-        setVoiceAvatarPlaying(avatar, false);
-      }
-      return;
-    }
-    playCharacterVoice(id, { avatar });
-  }
-  function playCharacterVoice(id, options = {}) {
-    stopCurrentVoice();
-    if (!voiceEnabled) return null;
-    const character = getCharacter(id);
-    const audio = new Audio(character.voice);
-    audio.preload = "auto";
-    return registerCharacterVoiceAudio(audio, character, options);
-  }
-  async function playCharacterLectureVoice(text, characterId, options = {}) {
-    const character = getCharacter(characterId);
-    const narration = String(text || "").trim();
-    stopCurrentVoice();
-    if (!voiceEnabled || !narration) return null;
-
-    const controller = new AbortController();
-    const externalSignal = options.signal;
-    if (externalSignal && externalSignal.aborted) return null;
-    const onExternalAbort = () => controller.abort();
-    if (externalSignal) externalSignal.addEventListener("abort", onExternalAbort, { once: true });
-    activeLectureTtsController = controller;
-    let timedOut = false;
-    const timeout = window.setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, 8000);
-    try {
-      const sampleResponse = await fetch(character.voice, { signal: controller.signal });
-      if (!sampleResponse.ok) throw new Error(`Không thể đọc file voice mẫu (${sampleResponse.status}).`);
-      const sampleBlob = await sampleResponse.blob();
-      if (!sampleBlob.size) throw new Error("File voice mẫu đang rỗng.");
-
-      const body = new FormData();
-      body.append("text", narration);
-      body.append("reference_audio", sampleBlob, character.voice.split("/").pop());
-      body.append("ref_audio_path", character.voice);
-      body.append("character_id", character.id);
-      const response = await fetch(VOICE_CLONING_API, { method: "POST", body, signal: controller.signal });
-      if (!response.ok) throw new Error(`Voice cloning API trả về HTTP ${response.status}.`);
-
-      let audioBlob;
-      if ((response.headers.get("content-type") || "").includes("json")) {
-        const payload = await response.json();
-        if (typeof payload.audio_url === "string" || typeof payload.url === "string") {
-          const audioUrl = new URL(payload.audio_url || payload.url, VOICE_CLONING_API);
-          const audioResponse = await fetch(audioUrl, { signal: controller.signal });
-          if (!audioResponse.ok) throw new Error(`Không thể tải audio từ voice API (${audioResponse.status}).`);
-          audioBlob = await audioResponse.blob();
-        } else {
-          const encodedAudio = payload.audio_base64 || payload.audio;
-          if (typeof encodedAudio !== "string" || !encodedAudio) throw new Error("Voice API không trả về audio.");
-          const base64 = encodedAudio.replace(/^data:[^,]*;base64,/i, "");
-          const bytes = Uint8Array.from(atob(base64), (characterCode) => characterCode.charCodeAt(0));
-          audioBlob = new Blob([bytes], { type: payload.mime_type || "audio/wav" });
-        }
-      } else {
-        audioBlob = await response.blob();
-      }
-      if (!audioBlob.size) throw new Error("Voice API trả về audio rỗng.");
-      if (controller.signal.aborted || !voiceEnabled) return null;
-      const objectUrl = URL.createObjectURL(audioBlob);
-      const audio = new Audio(objectUrl);
-      audio.preload = "auto";
-      return registerCharacterVoiceAudio(audio, character, options, objectUrl);
-    } catch (error) {
-      if ((externalSignal && externalSignal.aborted) || (controller.signal.aborted && !timedOut)) return null;
-      console.warn("Voice cloning API không sẵn sàng; phát file voice gốc thay thế.", error);
-      if (typeof options.onFallback === "function") options.onFallback(error);
-      if (!voiceEnabled) return null;
-      const audio = new Audio(character.voice);
-      audio.preload = "auto";
-      return registerCharacterVoiceAudio(audio, character, options);
-    } finally {
-      window.clearTimeout(timeout);
-      if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
-      if (activeLectureTtsController === controller) activeLectureTtsController = null;
-    }
+  function playCharacterLectureVoice() {
+    return Promise.resolve(null);
   }
   function resumeCharacterVoice(id, audio, options = {}) {
-    if (!voiceEnabled) return audio;
-    if (!audio || activeVoiceAudio !== audio) return playCharacterVoice(id, options);
-    const character = getCharacter(id);
-    if (Number.isFinite(options.volume)) audio.volume = Math.max(0, Math.min(1, options.volume));
-    if (typeof options.muted === "boolean") audio.muted = options.muted;
-    activeVoiceCharacterId = character.id;
-    startVoicePlayback(audio, character.id);
     return audio;
-  }
-  function updateVoiceToggle() {
-    setButtonIcon(el.voiceToggle, voiceEnabled ? "volume" : "volumeMuted");
-    const label = activeLocale === "vi"
-      ? (voiceEnabled ? "Tắt giọng nói" : "Bật giọng nói")
-      : (voiceEnabled ? "Turn voice off" : "Turn voice on");
-    el.voiceToggle.setAttribute("aria-label", label);
-    el.voiceToggle.setAttribute("title", label);
-    el.voiceToggle.setAttribute("aria-pressed", String(voiceEnabled));
-  }
-  function toggleVoicePlayback() {
-    if (voiceEnabled) {
-      voiceWasPlayingBeforeMute = Boolean(activeVoiceAudio && !activeVoiceAudio.paused);
-      voiceEnabled = false;
-      if (activeVoiceAudio) activeVoiceAudio.pause();
-    } else {
-      voiceEnabled = true;
-      if (activeLectureVoiceController) {
-        activeLectureVoiceController.resume();
-      } else if (voiceWasPlayingBeforeMute && activeVoiceAudio) {
-        startVoicePlayback(activeVoiceAudio, activeVoiceCharacterId);
-      }
-      voiceWasPlayingBeforeMute = false;
-    }
-    updateVoiceToggle();
   }
   function getChat() { return chats.find((chat) => chat.id === conversationId) || null; }
   function persist(key, value) {
@@ -1007,17 +801,6 @@ ${SCIENCE_TUTOR_RULE}`
     node.style.setProperty("--character-color", character.color);
     renderAvatarContent(node, character, character.id);
     return node;
-  }
-  function messageAvatarButton(character) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "message-avatar-button";
-    button.setAttribute("aria-label", "Bấm để nghe giọng nhân vật");
-    button.setAttribute("title", "Bấm để nghe giọng nhân vật");
-    button.setAttribute("aria-pressed", "false");
-    button.append(avatarNode(character, "message-avatar"));
-    button.addEventListener("click", () => toggleCharacterVoice(character.id, button));
-    return button;
   }
   function renderAvatarContent(node, character, avatarId) {
     node.replaceChildren();
@@ -1170,7 +953,6 @@ ${SCIENCE_TUTOR_RULE}`
   function selectCharacter(id) {
     characterId = id;
     updateCharacterChrome(true);
-    playCharacterVoice(id);
     hideAnimatedPanel(el.dropdown);
     el.trigger.setAttribute("aria-expanded", "false");
     const chat = getChat();
@@ -1364,8 +1146,7 @@ ${SCIENCE_TUTOR_RULE}`
     const character = getCharacter(id);
     const row = document.createElement("article");
     row.className = `message-row ${message.role}`;
-    const messageAvatar = message.role === "assistant" ? messageAvatarButton(character) : null;
-    if (messageAvatar) row.append(messageAvatar);
+    if (message.role === "assistant") row.append(avatarNode(character, "message-avatar"));
     const content = document.createElement("div");
     content.className = "message-content";
     const bubble = document.createElement("div");
@@ -1405,8 +1186,7 @@ ${SCIENCE_TUTOR_RULE}`
       const studyButtons = [];
       const language = studyLanguage(message.text);
       const studyActions = [
-        { type: "flashcards", icon: "flashcards", emoji: "🗂️", vi: "Tạo thẻ ghi nhớ", en: "Create flashcards" },
-        { type: "voice", icon: "volume", emoji: "🔊", vi: "Nghe giọng nhân vật", en: "Hear character voice" }
+        { type: "flashcards", icon: "flashcards", emoji: "🗂️", vi: "Tạo thẻ ghi nhớ", en: "Create flashcards" }
       ];
       studyActions.forEach((action) => {
         const button = document.createElement("button");
@@ -1418,11 +1198,7 @@ ${SCIENCE_TUTOR_RULE}`
         const label = document.createElement("span");
         label.textContent = `${action.emoji} ${action[language === "vi" ? "vi" : "en"]}`;
         button.append(label);
-        if (action.type === "flashcards") {
-          button.addEventListener("click", () => generateStudyAid(button, studyButtons, message.text, language));
-        } else {
-          button.addEventListener("click", () => playCharacterVoice(character.id, { avatar: messageAvatar }));
-        }
+        button.addEventListener("click", () => generateStudyAid(button, studyButtons, message.text, language));
         studyButtons.push(button);
         actions.append(button);
       });
@@ -1447,19 +1223,6 @@ ${SCIENCE_TUTOR_RULE}`
       saveNote.setAttribute("aria-label", language === "vi" ? "Lưu ghi chú" : "Save note");
       saveNote.title = saveNote.getAttribute("aria-label");
       saveNote.addEventListener("click", () => saveMessageAsNote(message.text, language));
-      const voice = document.createElement("button");
-      voice.type = "button";
-      voice.className = "message-action-icon message-voice-action";
-      voice.append(iconSvg("volume"));
-      if (isStudyMessage) {
-        const label = document.createElement("span");
-        label.textContent = language === "vi" ? "Nghe giọng nhân vật" : "Hear character voice";
-        voice.append(label);
-        voice.classList.add("is-labeled");
-      }
-      voice.setAttribute("aria-label", language === "vi" ? `Nghe giọng nói của ${character.name}` : `Hear ${character.name}'s voice`);
-      voice.title = voice.getAttribute("aria-label");
-      voice.addEventListener("click", () => playCharacterVoice(character.id, { avatar: messageAvatar }));
       const regenerate = document.createElement("button");
       regenerate.type = "button";
       regenerate.className = "message-action-icon";
@@ -1467,7 +1230,7 @@ ${SCIENCE_TUTOR_RULE}`
       regenerate.setAttribute("aria-label", textFor("regenerate"));
       regenerate.title = textFor("regenerate");
       regenerate.addEventListener("click", () => regenerateAnswer(index));
-      actions.append(copy, saveNote, voice, regenerate);
+      actions.append(copy, saveNote, regenerate);
       if (containsRunnableContent(message.text) || message.text.length > 1500) {
         const canvas = document.createElement("button");
         canvas.type = "button";
@@ -1856,7 +1619,7 @@ ${SCIENCE_TUTOR_RULE}`
         if (indicator) indicator.remove();
         const row = document.createElement("article");
         row.className = "message-row assistant";
-        row.append(messageAvatarButton(getCharacter(chat.characterId)));
+        row.append(avatarNode(getCharacter(chat.characterId), "message-avatar"));
         const content = document.createElement("div");
         content.className = "message-content";
         bubble = document.createElement("div");
@@ -1868,6 +1631,28 @@ ${SCIENCE_TUTOR_RULE}`
       latestText = text;
       if (!renderFrame) renderFrame = requestAnimationFrame(renderUpdate);
     };
+  }
+  function createRequestTimeout(controller) {
+    let expired = false;
+    const timer = window.setTimeout(() => {
+      expired = true;
+      controller.abort();
+    }, 60000);
+    return {
+      expired: () => expired,
+      clear: () => window.clearTimeout(timer)
+    };
+  }
+  function assistantRequestErrorMessage(error, timedOut = false) {
+    if (timedOut) return "AI mất quá nhiều thời gian để phản hồi. Hãy thử lại.";
+    const message = error && error.message ? error.message : "";
+    if (settings.aiProvider !== "gemini" &&
+        (error instanceof TypeError || /failed to fetch|network error|connection refused/i.test(message))) {
+      return `Không thể kết nối Ollama tại ${getOllamaChatUrl()}. Hãy khởi động Ollama hoặc chọn Gemini Cloud và nhập API key trong Cài đặt.`;
+    }
+    return message || (settings.aiProvider === "gemini"
+      ? "Không thể kết nối Gemini."
+      : "Không thể nhận phản hồi từ Ollama.");
   }
   async function submitMessage(text) {
     if (isSending || (!text.trim() && !attachment)) return;
@@ -1904,6 +1689,7 @@ ${SCIENCE_TUTOR_RULE}`
     isSending = true;
     const controller = new AbortController();
     abortController = controller;
+    const timeout = createRequestTimeout(controller);
     el.messages.append(typingIndicator(getCharacter(chat.characterId)));
     setSendingState(true);
     scrollBottom(true);
@@ -1915,15 +1701,16 @@ ${SCIENCE_TUTOR_RULE}`
       if (getChat() && getChat().id === chat.id) renderMessages(chat);
       renderHistory();
     } catch (error) {
-      if (error.name === "AbortError") {
+      if (error.name === "AbortError" && !timeout.expired()) {
         if (getChat() && getChat().id === chat.id) renderMessages(chat);
         return;
       }
-      console.error("Ollama request failed:", error);
-      showNotice(error.message || "Không thể kết nối Ollama.", true);
+      console.error(`${settings.aiProvider === "gemini" ? "Gemini" : "Ollama"} request failed:`, error);
+      showNotice(assistantRequestErrorMessage(error, timeout.expired()), true);
       if (getChat() && getChat().id === chat.id) renderMessages(chat);
     } finally {
       isSending = false;
+      timeout.clear();
       if (abortController === controller) abortController = null;
       setSendingState(false);
       el.input.focus();
@@ -2070,7 +1857,7 @@ ${SCIENCE_TUTOR_RULE}`
       response = await fetch(getOllamaChatUrl(), {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: CHAT_MODEL,
+          model: settings.model,
           stream: true,
           keep_alive: "30m",
           options: { temperature: 0.45, top_p: 0.85, top_k: 30, repeat_penalty: 1.2, num_ctx: 2048 },
@@ -3214,6 +3001,7 @@ ${SCIENCE_TUTOR_RULE}`
     isSending = true;
     const controller = new AbortController();
     abortController = controller;
+    const timeout = createRequestTimeout(controller);
     el.messages.append(typingIndicator(getCharacter(chat.characterId)));
     setSendingState(true);
     try {
@@ -3224,15 +3012,16 @@ ${SCIENCE_TUTOR_RULE}`
       renderMessages(chat);
       renderHistory();
     } catch (error) {
-      if (error.name === "AbortError") {
+      if (error.name === "AbortError" && !timeout.expired()) {
         renderMessages(chat);
         return;
       }
-      console.error("Ollama regenerate failed:", error);
-      showNotice(error.message || "Không thể tạo lại câu trả lời.", true);
+      console.error(`${settings.aiProvider === "gemini" ? "Gemini" : "Ollama"} regenerate failed:`, error);
+      showNotice(assistantRequestErrorMessage(error, timeout.expired()), true);
       renderMessages(chat);
     } finally {
       isSending = false;
+      timeout.clear();
       if (abortController === controller) abortController = null;
       setSendingState(false);
     }
@@ -3621,7 +3410,6 @@ ${SCIENCE_TUTOR_RULE}`
   [el.stopButton, el.stopButtonClone].forEach((button) => button.addEventListener("click", () => {
     if (abortController) abortController.abort();
   }));
-  el.voiceToggle.addEventListener("click", toggleVoicePlayback);
   $("#openCanvasButton").addEventListener("click", () => openCanvas());
   $("#closeCanvasButton").addEventListener("click", () => hideAnimatedPanel(el.canvas));
   $("#runCanvasButton").addEventListener("click", runCanvasPreview);
@@ -3707,7 +3495,6 @@ ${SCIENCE_TUTOR_RULE}`
     }
     if (shouldPersistSettings) persistSettings();
     await initializeLanguage();
-    updateVoiceToggle();
     updateCharacterChrome();
     initializeLoginBanner();
     renderAvatarUploads();

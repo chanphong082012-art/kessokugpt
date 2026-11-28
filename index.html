@@ -95,17 +95,16 @@
         </div>
         <div class="topbar-actions">
           <button class="topbar-action" id="openCanvasButton" type="button">Canvas</button>
-          <button class="icon-button voice-toggle" id="voiceToggle" type="button" aria-label="Bật hoặc tắt giọng nói" aria-pressed="false">♫</button>
         </div>
       </header>
 
       <section class="chat-area" id="chatArea" aria-live="polite">
         <div class="notice" id="notice" role="status" hidden></div>
+        <div class="notice chat-notice" id="chatNotice" role="status" hidden></div>
         <div class="welcome-screen" id="welcomeScreen">
           <div class="hero-avatar" id="heroAvatar"></div>
           <h1 id="welcomeTitle">Bạn muốn học gì?</h1>
           <div class="composer-wrap welcome-composer">
-            <div class="notice" id="chatNotice" role="status" hidden></div>
             <form class="composer" id="chatForm">
               <button class="attach-button" id="attachButton" type="button" aria-label="Đính kèm ảnh">＋</button>
               <textarea id="messageInput" rows="1" placeholder="Hỏi bất cứ điều gì"></textarea>
