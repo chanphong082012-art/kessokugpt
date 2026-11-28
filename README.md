@@ -8,7 +8,7 @@
 4. Run `npm install`, then `npm start`.
 5. Open `http://127.0.0.1:3000`.
 
-The chat endpoint streams Gemini responses through the server, so the Gemini key is not sent to the browser. The optional web-search button uses Gemini Google Search grounding. `/api/health` reports whether PostgreSQL and Gemini are configured.
+The chat endpoint streams Gemini responses through the server, so the Gemini key is not sent to the browser. The optional web-search button uses Gemini Google Search grounding. `/api/health` reports whether PostgreSQL and Gemini are configured. The local `.env` file is ignored by Git; for hosted deployments, add the key using the host's secret environment-variable settings instead of uploading `.env`.
 
 Keep this initial server bound to localhost. Do not expose it publicly until authentication, per-user quotas, and database-backed account controls are implemented.
 
