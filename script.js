@@ -4,6 +4,7 @@
   const STORE = {
     chats: "kessoku-chat-conversations-v1",
     settings: "kessoku-chat-settings-v2",
+    appearance: "kessoku-chat-appearance-v1",
     notes: "kessoku-chat-notes-v1",
     memory: "kessoku-chat-memory-v1",
     translations: "kessoku-ui-translations-v1",
@@ -12,9 +13,13 @@
   };
   const OLLAMA_ENDPOINT = "https://inventory-knitting-expert-quad.trycloudflare.com";
   const CHAT_MODEL = "gemma3:4b";
+  const GEMINI_CHAT_MODEL = "gemini-3.5-flash-lite";
+  const MAX_CONTEXT_MESSAGES = 15;
   const LOGIN_PROVIDERS = ["local", "google", "discord", "facebook", "tiktok"];
+  const GUEST_SESSION_KEY = "kessoku-guest-session";
   const AVATAR_DB = "KessokuAvatarDB";
   const AVATAR_STORE = "avatars";
+  const CHAT_BACKGROUND_ID = "chat-background";
   const ACCOUNT_STORE = "account";
   const ACCOUNT_KEY = "current";
   const ICONS = {
@@ -93,6 +98,7 @@ ${SCIENCE_TUTOR_RULE}`
   const OUTPUT_QUALITY_RULE = "BẮT BUỘC: Dùng Unicode chuẩn và chỉ trả lời bằng ngôn ngữ người dùng đang sử dụng; không chèn ký tự/bảng chữ cái ngoại ngữ không liên quan. Trả lời thông minh, tự nhiên, đúng trọng tâm, không sáo rỗng.";
   const LANGUAGE_RULE = "Tự nhận diện ngôn ngữ trong tin nhắn mới nhất và trả lời bằng chính ngôn ngữ đó, kể cả khi người dùng viết tắt hoặc dùng tiếng lóng. Giữ nguyên tính cách nhân vật; không trộn ngôn ngữ nếu không cần thiết.";
   const CONVERSATION_RULES = "Hiểu tự nhiên tiếng lóng và cách viết tắt tiếng Việt của giới trẻ (ví dụ: ko, dc, r, h, v, ntn, lm); đừng bắt bẻ từ ngữ. Trò chuyện tự nhiên, đúng câu hỏi; không tự ý thêm nội dung ngoài yêu cầu.";
+  const REASONING_RULE = "Trước khi trả lời, hãy cân nhắc yêu cầu, kiểm tra giả định và tính nhất quán. Có chính kiến dựa trên bằng chứng; không đồng ý chỉ để làm hài lòng. Khi phù hợp, phản biện lịch sự, nêu điểm chưa chắc chắn và đề xuất góc nhìn khác. Không bịa trải nghiệm cá nhân như người thật và không trình bày chuỗi suy nghĩ nội bộ; chỉ đưa kết luận cùng các lý do chính có thể kiểm chứng.";
   const UI_TEXT = {
     vi: { newChat: "Đoạn chat mới", search: "Tìm đoạn chat", notes: "Ghi chú", memory: "Bộ nhớ", settings: "Cài đặt", recent: "GẦN ĐÂY", today: "Hôm nay", yesterday: "Hôm qua", older: "Trước đó", searchPlaceholder: "Tìm trong lịch sử...", composer: "Hỏi bất cứ điều gì", welcome: ["Bạn muốn học gì?", "Ư-ừm... mình cùng học nhé?", "Bạn muốn tìm hiểu gì?", "Hôm nay mình khám phá gì nhỉ?"], disclaimer: "Câu trả lời có thể sai. Hãy kiểm tra lại những điều quan trọng.", canvas: "Canvas", send: "Gửi tin nhắn", stop: "Dừng trả lời", attach: "Đính kèm ảnh", copy: "Copy", copied: "Đã copy", regenerate: "Tạo lại", openCanvas: "Mở trong Canvas", run: "Chạy thử", avatarTitle: "Ảnh đại diện nhân vật", adminLocked: "Khu vực quản trị bị khóa.", adminOpen: "Đã mở khóa quản trị viên.", save: "Lưu", notesSaved: "Đã lưu ghi chú." },
     en: { newChat: "New chat", search: "Search chats", notes: "Notes", memory: "Memory", settings: "Settings", recent: "RECENT", today: "Today", yesterday: "Yesterday", older: "Earlier", searchPlaceholder: "Search history...", composer: "Ask anything", welcome: ["What would you like to learn?", "U-um... shall we study together?", "What would you like to explore?", "What shall we discover today?"], disclaimer: "Responses may be inaccurate. Check important information.", canvas: "Canvas", send: "Send message", stop: "Stop response", attach: "Attach image", copy: "Copy", copied: "Copied", regenerate: "Regenerate", openCanvas: "Open in Canvas", run: "Run", avatarTitle: "Character avatars", adminLocked: "Admin area is locked.", adminOpen: "Admin access unlocked.", save: "Save", notesSaved: "Notes saved." },
@@ -117,7 +123,7 @@ ${SCIENCE_TUTOR_RULE}`
     ru: { customize: "НАСТРОЙКА", settingsTitle: "Настройки", modelLabel: "Модель Ollama", modelHelp: "Прямое подключение к Ollama по адресу https://inventory-knitting-expert-quad.trycloudflare.com.", adminLabel: "Администратор", passwordPlaceholder: "Введите пароль администратора", avatarHelp: "Аватары хранятся в IndexedDB на этом устройстве.", export: "Экспорт резервной копии Avatar (.json)", import: "Восстановить Avatar из файла", localOnly: "СОХРАНЯЕТСЯ НА ЭТОМ УСТРОЙСТВЕ", notesTitle: "Заметки", notesPlaceholder: "Запишите то, что хотите запомнить...", memoryTitle: "Долгосрочная память", memoryHelp: "Эта информация добавляется в контекст каждого диалога с ИИ.", memoryPlaceholder: "Например: предпочитаю краткие ответы...", saveNotes: "Сохранить заметки", saveMemory: "Сохранить память", close: "Закрыть" },
     th: { customize: "ปรับแต่ง", settingsTitle: "การตั้งค่า", modelLabel: "โมเดล Ollama", modelHelp: "เชื่อมต่อโดยตรงกับ Ollama ที่ https://inventory-knitting-expert-quad.trycloudflare.com", adminLabel: "ผู้ดูแลระบบ", passwordPlaceholder: "กรอกรหัสผ่านผู้ดูแล", avatarHelp: "บันทึกอวตารไว้ใน IndexedDB ของอุปกรณ์นี้", export: "ส่งออกไฟล์สำรอง Avatar (.json)", import: "กู้คืน Avatar จากไฟล์", localOnly: "บันทึกไว้ในอุปกรณ์นี้เท่านั้น", notesTitle: "บันทึก", notesPlaceholder: "จดสิ่งที่ต้องการจำ...", memoryTitle: "ความจำระยะยาว", memoryHelp: "ข้อมูลนี้จะถูกเพิ่มในบริบทของทุกการสนทนากับ AI", memoryPlaceholder: "ตัวอย่าง: ฉันชอบคำตอบที่กระชับ...", saveNotes: "บันทึกโน้ต", saveMemory: "บันทึกความจำ", close: "ปิด" }
   };
-  const defaults = { model: CHAT_MODEL, ollamaUrl: OLLAMA_ENDPOINT };
+  const defaults = { model: CHAT_MODEL, ollamaUrl: OLLAMA_ENDPOINT, aiProvider: "gemini" };
   const previousDefaultModel = "gemma2:9b";
   const $ = (selector) => document.querySelector(selector);
   const setTextContent = (element, value) => {
@@ -146,7 +152,11 @@ ${SCIENCE_TUTOR_RULE}`
     settings: $("#settingsModal"), notes: $("#notesModal"), model: $("#modelInput"),
     aiProvider: $("#aiProvider"), geminiSettings: $("#geminiSettings"), ollamaSettings: $("#ollamaSettings"),
     geminiApiKey1: $("#geminiApiKey1"), geminiApiKey2: $("#geminiApiKey2"),
-    adminPassword: $("#adminPassword"), adminPanel: $("#adminPanel"), adminStatus: $("#adminStatus"),
+    themeMode: $("#themeMode"), themeAccentColor: $("#themeAccentColor"), themeAccentAuto: $("#themeAccentAuto"),
+    chatBackgroundInput: $("#chatBackgroundInput"), chatBackgroundPreview: $("#chatBackgroundPreview"),
+    chatBackgroundVideo: $("#chatBackgroundVideo"), chatBackgroundPreviewVideo: $("#chatBackgroundPreviewVideo"),
+    chatBackgroundStatus: $("#chatBackgroundStatus"), removeChatBackgroundButton: $("#removeChatBackgroundButton"),
+    adminPanel: $("#adminPanel"),
     settingsStatus: $("#settingsStatus"), avatarUploadList: $("#avatarUploadList"), search: $("#historySearch"),
     searchWrap: $("#historySearchWrap"), notesInput: $("#notesInput"),
     backupInput: $("#avatarBackupInput"), backupStatus: $("#avatarBackupStatus"),
@@ -180,16 +190,25 @@ ${SCIENCE_TUTOR_RULE}`
   let settings = {
     model: shouldPersistDefaultModel ? defaults.model : storedModel,
     ollamaUrl: OLLAMA_ENDPOINT,
-    aiProvider: savedSettings && savedSettings.aiProvider === "gemini" ? "gemini" : "ollama",
+    aiProvider: savedSettings && ["gemini", "ollama"].includes(savedSettings.aiProvider)
+      ? savedSettings.aiProvider : defaults.aiProvider,
     geminiApiKey1: savedSettings && typeof savedSettings.geminiApiKey1 === "string" ? savedSettings.geminiApiKey1 : "",
     geminiApiKey2: savedSettings && typeof savedSettings.geminiApiKey2 === "string" ? savedSettings.geminiApiKey2 : ""
   };
+  const storedAppearance = readJSON(STORE.appearance, {});
+  let appearance = {
+    mode: storedAppearance && storedAppearance.mode === "light" ? "light" : "dark",
+    accentColor: storedAppearance && typeof storedAppearance.accentColor === "string" &&
+      /^#[0-9a-f]{6}$/i.test(storedAppearance.accentColor) ? storedAppearance.accentColor : ""
+  };
   const savedPrompts = readJSON(STORE.prompts, {});
   const customPrompts = savedPrompts && typeof savedPrompts === "object" && !Array.isArray(savedPrompts) ? savedPrompts : {};
-  const savedAccountRecord = readJSON(STORE.account, null);
-  let userAccount = normalizeAccount(savedAccountRecord);
-  let accountRecordExists = savedAccountRecord !== null;
+  let userAccount = null;
+  let guestSession = false;
+  try { guestSession = sessionStorage.getItem(GUEST_SESSION_KEY) === "1"; }
+  catch (error) { console.warn("Không thể đọc phiên khách:", error); }
   let selectedProvider = "";
+  let accountAuthMode = "signIn";
   let syncProgressFrame = 0;
   let syncTypewriterTimer = 0;
   let welcomeTypingFrame = 0;
@@ -293,7 +312,7 @@ ${SCIENCE_TUTOR_RULE}`
   let activeLanguageName = "Vietnamese";
   let activeDictionary = null;
   let canvasMode = "html";
-  let adminUnlocked = false;
+  const adminUnlocked = false;
 
   function readJSON(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key) || "null") || fallback; }
@@ -319,20 +338,43 @@ ${SCIENCE_TUTOR_RULE}`
   }
   function applyAccountCopy() {
     const copy = getAccountCopy();
+    const account = userAccount && userAccount.isLoggedIn ? userAccount : null;
+    const guestLabel = activeLocale === "vi" ? "Khách" : "Guest";
     const providerNames = {
       google: { vi: "Tiếp tục với Google", en: "Continue with Google", ja: "Googleで続行" },
       discord: { vi: "Tiếp tục với Discord", en: "Continue with Discord", ja: "Discordで続行" },
       facebook: { vi: "Tiếp tục với Facebook", en: "Continue with Facebook", ja: "Facebookで続行" },
       tiktok: { vi: "Tiếp tục với TikTok", en: "Continue with TikTok", ja: "TikTokで続行" }
     };
-    setTextContent(el.accountLabel, userAccount && userAccount.isLoggedIn ? userAccount.displayName : copy.signIn);
+    setTextContent(el.accountLabel, account
+      ? account.displayName
+      : (guestSession ? guestLabel : copy.signIn));
     el.accountLabel.classList.toggle("is-guest", !(userAccount && userAccount.isLoggedIn));
     setTextContent($("#changeProfileAvatarButton span"), copy.changeAvatar);
     setTextContent($("#renameAccountButton span"), copy.rename);
     setTextContent($("#logoutButton span"), copy.logout);
-    setTextContent($("#accountModalTitle"), copy.welcome);
-    setTextContent($("#accountIntro"), copy.intro);
-    setTextContent($("#accountLocalNote"), copy.localNote);
+    setTextContent($("#guestSignInButton span"), activeLocale === "vi" ? "Đăng nhập tài khoản" : "Sign in to account");
+    setTextContent($("#guestSignUpButton span"), activeLocale === "vi" ? "Đăng ký tài khoản" : "Sign up");
+    setTextContent($("#accountModalTitle"), accountAuthMode === "signUp"
+      ? (activeLocale === "vi" ? "Tạo tài khoản Kessoku" : "Create a Kessoku account")
+      : (activeLocale === "vi" ? "Đăng nhập tài khoản" : "Sign in to Kessoku"));
+    setTextContent($("#accountIntro"), accountAuthMode === "signUp"
+      ? (activeLocale === "vi"
+        ? "Liên kết một tài khoản mới sau khi OAuth và mã xác minh email được cấu hình."
+        : "Link a new account once OAuth and email verification are configured.")
+      : (activeLocale === "vi"
+        ? "Đăng nhập bằng tài khoản đang chờ cấu hình OAuth và mã xác minh email."
+        : "Account sign-in is unavailable until OAuth and email verification are configured."));
+    setTextContent($("#accountLocalNote"), activeLocale === "vi"
+      ? "OAuth và mã OTP chưa được cấu hình. Chế độ khách lưu lịch sử chỉ trên thiết bị này."
+      : "OAuth and email OTP are not configured. Guest chat history stays on this device.");
+    setTextContent($("#loginAuthNotice"), activeLocale === "vi"
+      ? "OAuth và mã OTP chưa được cấu hình. Chế độ khách lưu lịch sử trò chuyện chỉ trên thiết bị này."
+      : "OAuth and email OTP are not configured. Guest chat history stays on this device.");
+    setTextContent($("#guestLoginButton span:first-child"), activeLocale === "vi"
+      ? "Đăng nhập không cần tài khoản" : "Continue without an account");
+    setTextContent($("#continueAsGuestButton"), activeLocale === "vi"
+      ? "Tiếp tục không cần tài khoản" : "Continue without an account");
     setTextContent($("#accountBackLabel"), copy.back);
     setTextContent($("#accountOnboardingTitle"), copy.onboardingTitle);
     setTextContent($("#accountNameLabel"), copy.nameLabel);
@@ -356,16 +398,15 @@ ${SCIENCE_TUTOR_RULE}`
   function renderAccountControls() {
     if (!el.accountAvatar || !el.accountLabel) return;
     const account = userAccount && userAccount.isLoggedIn ? userAccount : null;
+    const isGuest = !account && guestSession;
+    const guestLabel = activeLocale === "vi" ? "Khách" : "Guest";
     const character = account ? getCharacter(account.avatarCharacter) : characters[0];
+    const profileImage = avatarImages.get("user-profile");
     el.accountAvatar.style.setProperty("--character-color", character.color);
     el.accountAvatar.replaceChildren();
-    if (!account) {
-      el.accountAvatar.classList.add("is-guest-avatar");
-      setTextContent(el.accountAvatar, "K");
-    } else {
+    if (account || (isGuest && profileImage)) {
       el.accountAvatar.classList.remove("is-guest-avatar");
       const image = document.createElement("img");
-      const profileImage = avatarImages.get("user-profile");
       image.alt = "";
       image.src = profileImage ? getAvatarUrl("user-profile", profileImage) : DEFAULT_AVATARS[character.id];
       image.onerror = () => {
@@ -374,33 +415,57 @@ ${SCIENCE_TUTOR_RULE}`
           image.src = DEFAULT_AVATARS[character.id];
         } else {
           image.remove();
-          setTextContent(el.accountAvatar, account.displayName.charAt(0).toLocaleUpperCase());
+          setTextContent(el.accountAvatar, account ? account.displayName.charAt(0).toLocaleUpperCase() : "K");
         }
       };
       el.accountAvatar.append(image);
+    } else {
+      el.accountAvatar.classList.add("is-guest-avatar");
+      setTextContent(el.accountAvatar, "K");
     }
-    el.accountTrigger.setAttribute("aria-label", account ? account.displayName : getAccountCopy().signIn);
-    el.accountTrigger.setAttribute("title", account ? account.displayName : getAccountCopy().signIn);
+    $("#renameAccountButton").hidden = isGuest;
+    $("#logoutButton").hidden = isGuest;
+    $("#guestSignInButton").hidden = !isGuest;
+    $("#guestSignUpButton").hidden = !isGuest;
+    el.accountTrigger.setAttribute("aria-label", account ? account.displayName : (guestSession ? guestLabel : getAccountCopy().signIn));
+    el.accountTrigger.setAttribute("title", account ? account.displayName : (guestSession ? guestLabel : getAccountCopy().signIn));
     applyAccountCopy();
   }
-  function openAccountModal() {
+  function openAccountModal(mode = "signIn") {
+    accountAuthMode = mode === "signUp" ? "signUp" : "signIn";
     selectedProvider = "";
     hideAnimatedPanel(el.accountMenu);
     el.accountTrigger.setAttribute("aria-expanded", "false");
     el.accountLoginStep.hidden = false;
     el.accountOnboardingStep.hidden = true;
     el.accountNameInput.value = "";
+    applyAccountCopy();
     showAnimatedPanel(el.accountModal);
     $("#closeAccountButton").focus();
   }
   function setAuthenticatedView(isAuthenticated) {
-    el.loginScreen.hidden = isAuthenticated;
-    $(".app-shell").hidden = !isAuthenticated;
-    if (!isAuthenticated) {
+    const hasAppAccess = Boolean(isAuthenticated || guestSession);
+    el.loginScreen.hidden = hasAppAccess;
+    $(".app-shell").hidden = !hasAppAccess;
+    if (!hasAppAccess) {
+      guestSession = false;
+      try { sessionStorage.removeItem(GUEST_SESSION_KEY); }
+      catch (error) { console.warn("Không thể xóa phiên khách:", error); }
       el.loginForm.reset();
       el.loginError.hidden = true;
       setTextContent(el.loginError, "");
     }
+  }
+  function enterGuestMode() {
+    guestSession = true;
+    try { sessionStorage.setItem(GUEST_SESSION_KEY, "1"); }
+    catch (error) {
+      console.warn("Không thể lưu phiên khách:", error);
+      showNotice("Chế độ khách chỉ hoạt động trong phiên hiện tại của trình duyệt.", true);
+    }
+    renderAccountControls();
+    setAuthenticatedView(true);
+    el.input.focus();
   }
   function closeAccountModal() {
     hideAnimatedPanel(el.accountModal);
@@ -411,10 +476,9 @@ ${SCIENCE_TUTOR_RULE}`
   }
   function openAccountOnboarding(provider) {
     selectedProvider = provider;
-    el.accountLoginStep.hidden = true;
-    el.accountOnboardingStep.hidden = false;
-    setTextContent(el.accountProviderHelp, getAccountCopy().providerHelp);
-    el.accountNameInput.focus();
+    setTextContent(el.accountProviderHelp, activeLocale === "vi"
+      ? "Đăng nhập OAuth và xác minh email chưa được cấu hình. Bạn có thể tiếp tục với tư cách khách."
+      : "OAuth sign-in and email verification are not configured. You can continue as a guest.");
   }
   function runAccountSync(character) {
     if (syncProgressFrame) cancelAnimationFrame(syncProgressFrame);
@@ -489,45 +553,13 @@ ${SCIENCE_TUTOR_RULE}`
       }
       throw new Error(getAccountCopy().backupFailed);
     }
-    accountRecordExists = true;
     userAccount = normalized;
     return true;
   }
-  async function finishAccountSignup(displayName) {
-    const safeName = displayName.trim().slice(0, 40);
-    if (!safeName || !LOGIN_PROVIDERS.includes(selectedProvider)) return;
-    const usingLoginScreen = !el.loginScreen.hidden;
-    const character = characters[Math.floor(Math.random() * characters.length)];
-    const account = {
-      isLoggedIn: true,
-      displayName: safeName,
-      provider: selectedProvider,
-      avatarCharacter: character.id,
-      avatarId: "user-profile",
-      createdAt: Date.now()
-    };
-    hideAnimatedPanel(el.accountModal);
-    await runAccountSync(character);
-    try {
-      await persistUserAccount(account);
-      el.accountSyncScreen.hidden = true;
-      selectedProvider = "";
-      renderAccountControls();
-      setAuthenticatedView(true);
-      el.accountTrigger.focus();
-    } catch (error) {
-      el.accountSyncScreen.hidden = true;
-      if (usingLoginScreen) {
-        setTextContent(el.loginError, error.message || getAccountCopy().storageFailed);
-        el.loginError.hidden = false;
-        return;
-      }
-      showAnimatedPanel(el.accountModal);
-      el.accountLoginStep.hidden = true;
-      el.accountOnboardingStep.hidden = false;
-      setTextContent(el.accountProviderHelp, error.message || getAccountCopy().storageFailed);
-      el.accountNameInput.focus();
-    }
+  async function finishAccountSignup() {
+    throw new Error(activeLocale === "vi"
+      ? "Đăng nhập tài khoản chưa khả dụng vì OAuth và xác minh email chưa được cấu hình."
+      : "Account sign-in is unavailable until OAuth and email verification are configured.");
   }
   function determineLocale() {
     const supported = new Set(Object.keys(UI_TEXT));
@@ -577,8 +609,20 @@ ${SCIENCE_TUTOR_RULE}`
     [$("#attachButton"), $("#attachButtonClone")].forEach((button) => button.setAttribute("aria-label", get("attach")));
     setText(".canvas-header h2", activeLocale === "vi" ? "Canvas / Chạy thử Code" : "Canvas / Live Preview");
     setText("#runCanvasButton", get("run"));
-    setText(".admin-panel h3", get("avatarTitle"));
-    setText("#adminStatus", adminUnlocked ? get("adminOpen") : get("adminLocked"));
+    setText("#adminAvatarHeading", get("avatarTitle"));
+    setText("#adminAiHeading", activeLocale === "vi" ? "Cấu hình AI" : "AI configuration");
+    setText("#appearanceHeading", activeLocale === "vi" ? "Giao diện chat" : "Chat appearance");
+    setText('label[for="themeMode"]', activeLocale === "vi" ? "Chủ đề" : "Theme");
+    setText("#themeModeDark", activeLocale === "vi" ? "Tối (mặc định)" : "Dark (default)");
+    setText("#themeModeLight", activeLocale === "vi" ? "Sáng" : "Light");
+    setText('label[for="themeAccentColor"]', activeLocale === "vi" ? "Màu nhấn" : "Accent color");
+    setText("#appearanceAutoLabel", activeLocale === "vi" ? "Theo màu nhân vật" : "Use character color");
+    setText(".appearance-background-label", activeLocale === "vi" ? "Ảnh nền khung chat" : "Chat background image");
+    setText("#chooseChatBackgroundButton", activeLocale === "vi" ? "Tải ảnh lên" : "Upload image");
+    setText("#removeChatBackgroundButton", activeLocale === "vi" ? "Xóa ảnh" : "Remove image");
+    setText("#chatBackgroundHelp", activeLocale === "vi"
+      ? "Ảnh hoặc video MP4 được lưu trên thiết bị này đến khi bạn thay hoặc xóa. Nếu không có nền tùy chỉnh, giao diện tối mặc định được giữ nguyên."
+      : "An image or MP4 video stays on this device until replaced or removed. Without a custom background, the original dark theme is used.");
     setText("#saveSettingsButton", get("save"));
     setText("#saveNotesButton", get("save"));
     setText("#saveMemoryButton", get("save"));
@@ -586,8 +630,6 @@ ${SCIENCE_TUTOR_RULE}`
     setText("#settingsTitle", detail("settingsTitle"));
     setText('label[for="modelInput"]', detail("modelLabel"));
     setText("#ollamaSettings > .field-help", detail("modelHelp"));
-    setText('label[for="adminPassword"]', detail("adminLabel"));
-    el.adminPassword.placeholder = detail("passwordPlaceholder");
     setText("#adminPromptHeading", activeLocale === "vi" ? "System Prompt nhân vật" : "Character system prompts");
     setText('label[for="adminPromptCharacter"]', activeLocale === "vi" ? "Nhân vật" : "Character");
     setText('label[for="adminPromptEditor"]', "System Prompt");
@@ -715,13 +757,13 @@ ${SCIENCE_TUTOR_RULE}`
       transaction.onabort = () => reject(transaction.error || new Error("Lưu avatar đã bị hủy."));
     });
   }
-  function readAccountBackup() {
+  function deleteAvatarFromDatabase(id) {
     return new Promise((resolve, reject) => {
-      const transaction = avatarDb.transaction(ACCOUNT_STORE, "readonly");
-      const request = transaction.objectStore(ACCOUNT_STORE).get(ACCOUNT_KEY);
-      request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => reject(request.error || new Error("Không thể đọc bản sao hồ sơ."));
-      transaction.onabort = () => reject(transaction.error || new Error("Đọc bản sao hồ sơ đã bị hủy."));
+      const transaction = avatarDb.transaction(AVATAR_STORE, "readwrite");
+      transaction.objectStore(AVATAR_STORE).delete(id);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error("Không thể xóa ảnh đã lưu."));
+      transaction.onabort = () => reject(transaction.error || new Error("Xóa ảnh đã bị hủy."));
     });
   }
   function writeAccountBackup(account) {
@@ -762,19 +804,6 @@ ${SCIENCE_TUTOR_RULE}`
     storedAvatars.forEach((image, id) => avatarImages.set(id, image));
     avatarStorageReady = true;
     if (Object.prototype.hasOwnProperty.call(savedSettings, "avatars")) persist(STORE.settings, settings);
-    if (!accountRecordExists) {
-      const backedUpAccount = normalizeAccount(await readAccountBackup());
-      if (backedUpAccount) {
-        userAccount = backedUpAccount;
-        try {
-          localStorage.setItem(STORE.account, JSON.stringify(backedUpAccount));
-          accountRecordExists = true;
-        } catch (error) {
-          console.error("Không thể khôi phục hồ sơ vào LocalStorage:", error);
-          showNotice(getAccountCopy().storageFailed, true);
-        }
-      }
-    }
   }
   async function blobToDataUrl(blob) {
     return new Promise((resolve, reject) => {
@@ -835,6 +864,148 @@ ${SCIENCE_TUTOR_RULE}`
     if (!avatarObjectUrls.has(id)) avatarObjectUrls.set(id, URL.createObjectURL(image));
     return avatarObjectUrls.get(id);
   }
+  function setThemeAccent(preferences = appearance) {
+    const character = getCharacter();
+    const accent = preferences.accentColor || character.color;
+    document.documentElement.style.setProperty("--theme-color", accent);
+    if (preferences.accentColor) {
+      const value = Number.parseInt(accent.slice(1), 16);
+      const red = (value >> 16) & 255;
+      const green = (value >> 8) & 255;
+      const blue = value & 255;
+      document.documentElement.style.setProperty("--theme-glow", `rgba(${red}, ${green}, ${blue}, .16)`);
+    } else {
+      document.documentElement.style.setProperty("--theme-glow", character.glow);
+    }
+  }
+  function applyChatBackground() {
+    const root = document.documentElement;
+    const image = avatarImages.get(CHAT_BACKGROUND_ID);
+    if (!image) {
+      delete root.dataset.chatBackground;
+      root.style.removeProperty("--chat-background-image");
+      el.chatBackgroundVideo.pause();
+      el.chatBackgroundVideo.hidden = true;
+      el.chatBackgroundVideo.removeAttribute("src");
+      el.chatBackgroundVideo.load();
+      return;
+    }
+    const url = getAvatarUrl(CHAT_BACKGROUND_ID, image);
+    if (image.type === "video/mp4") {
+      root.dataset.chatBackground = "video";
+      root.style.removeProperty("--chat-background-image");
+      el.chatBackgroundVideo.src = url;
+      el.chatBackgroundVideo.hidden = false;
+      const playback = el.chatBackgroundVideo.play();
+      if (playback && typeof playback.catch === "function") {
+        playback.catch((error) => console.warn("Không thể tự phát video nền chat:", error));
+      }
+      return;
+    }
+    root.dataset.chatBackground = "custom";
+    root.style.setProperty("--chat-background-image", `url("${url}")`);
+    el.chatBackgroundVideo.pause();
+    el.chatBackgroundVideo.hidden = true;
+    el.chatBackgroundVideo.removeAttribute("src");
+    el.chatBackgroundVideo.load();
+  }
+  function applyAppearance(preferences = appearance) {
+    document.documentElement.dataset.theme = preferences.mode === "light" ? "light" : "dark";
+    setThemeAccent(preferences);
+    applyChatBackground();
+  }
+  function renderChatBackgroundControls() {
+    const image = avatarImages.get(CHAT_BACKGROUND_ID);
+    el.chatBackgroundPreview.hidden = !image;
+    el.removeChatBackgroundButton.hidden = !image;
+    if (image) {
+      const url = getAvatarUrl(CHAT_BACKGROUND_ID, image);
+      if (image.type === "video/mp4") {
+        el.chatBackgroundPreview.style.removeProperty("background-image");
+        el.chatBackgroundPreviewVideo.src = url;
+        el.chatBackgroundPreviewVideo.hidden = false;
+        const playback = el.chatBackgroundPreviewVideo.play();
+        if (playback && typeof playback.catch === "function") {
+          playback.catch((error) => console.warn("Không thể phát video xem trước:", error));
+        }
+        el.chatBackgroundStatus.textContent = "Video nền đã lưu trên thiết bị.";
+      } else {
+        el.chatBackgroundPreviewVideo.pause();
+        el.chatBackgroundPreviewVideo.hidden = true;
+        el.chatBackgroundPreviewVideo.removeAttribute("src");
+        el.chatBackgroundPreviewVideo.load();
+        el.chatBackgroundPreview.style.backgroundImage = `url("${url}")`;
+        el.chatBackgroundStatus.textContent = "Ảnh nền đã lưu trên thiết bị.";
+      }
+    } else {
+      el.chatBackgroundPreview.style.removeProperty("background-image");
+      el.chatBackgroundPreviewVideo.pause();
+      el.chatBackgroundPreviewVideo.hidden = true;
+      el.chatBackgroundPreviewVideo.removeAttribute("src");
+      el.chatBackgroundPreviewVideo.load();
+      el.chatBackgroundStatus.textContent = "";
+    }
+  }
+  async function saveChatBackground(file) {
+    if (!file) return;
+    const isVideo = file.type === "video/mp4" || file.name.toLowerCase().endsWith(".mp4");
+    const isImage = file.type.startsWith("image/");
+    if (!isImage && !isVideo) {
+      el.chatBackgroundStatus.textContent = "Chỉ hỗ trợ ảnh hoặc video MP4.";
+      return;
+    }
+    if (!avatarDb) {
+      el.chatBackgroundStatus.textContent = "Không thể lưu ảnh nền vì bộ nhớ trên thiết bị chưa sẵn sàng.";
+      showNotice(el.chatBackgroundStatus.textContent, true);
+      return;
+    }
+    const previewUrl = URL.createObjectURL(file);
+    try {
+      if (isImage) {
+        await new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = resolve;
+          image.onerror = () => reject(new Error("Không thể mở ảnh đã chọn."));
+          image.src = previewUrl;
+        });
+      }
+      const background = isVideo ? new Blob([file], { type: "video/mp4" }) : file;
+      await writeAvatarToDatabase(CHAT_BACKGROUND_ID, background);
+      const oldUrl = avatarObjectUrls.get(CHAT_BACKGROUND_ID);
+      avatarObjectUrls.delete(CHAT_BACKGROUND_ID);
+      avatarImages.set(CHAT_BACKGROUND_ID, background);
+      applyChatBackground();
+      renderChatBackgroundControls();
+      if (oldUrl) URL.revokeObjectURL(oldUrl);
+    } catch (error) {
+      console.error("Không thể lưu ảnh nền chat:", error);
+      el.chatBackgroundStatus.textContent = "Không thể lưu ảnh nền trên thiết bị.";
+      showNotice(el.chatBackgroundStatus.textContent, true);
+    } finally {
+      URL.revokeObjectURL(previewUrl);
+    }
+  }
+  async function removeChatBackground() {
+    if (!avatarImages.has(CHAT_BACKGROUND_ID)) return;
+    if (!avatarDb) {
+      el.chatBackgroundStatus.textContent = "Không thể xóa ảnh nền vì bộ nhớ trên thiết bị chưa sẵn sàng.";
+      showNotice(el.chatBackgroundStatus.textContent, true);
+      return;
+    }
+    try {
+      await deleteAvatarFromDatabase(CHAT_BACKGROUND_ID);
+      const oldUrl = avatarObjectUrls.get(CHAT_BACKGROUND_ID);
+      avatarObjectUrls.delete(CHAT_BACKGROUND_ID);
+      avatarImages.delete(CHAT_BACKGROUND_ID);
+      applyChatBackground();
+      renderChatBackgroundControls();
+      if (oldUrl) URL.revokeObjectURL(oldUrl);
+    } catch (error) {
+      console.error("Không thể xóa ảnh nền chat:", error);
+      el.chatBackgroundStatus.textContent = "Không thể xóa ảnh nền trên thiết bị.";
+      showNotice(el.chatBackgroundStatus.textContent, true);
+    }
+  }
   function initializeLoginBanner() {
     el.loginBanner.onerror = () => {
       if (el.loginBanner.dataset.fallback === "true") return;
@@ -884,8 +1055,7 @@ ${SCIENCE_TUTOR_RULE}`
   }
   function updateCharacterChrome(animate = false) {
     const character = getCharacter();
-    document.documentElement.style.setProperty("--theme-color", character.color);
-    document.documentElement.style.setProperty("--theme-glow", character.glow);
+    setThemeAccent();
     if (el.favicon) el.favicon.href = getAvatarUrl(character.id, avatarImages.get(character.id) || DEFAULT_AVATARS[character.id]);
     renderAccountControls();
     el.triggerAvatar.replaceChildren(avatarNode(character, "avatar-image"));
@@ -1026,6 +1196,7 @@ ${SCIENCE_TUTOR_RULE}`
   }
   function newChat() {
     if (abortController) abortController.abort();
+    clearTypingIndicator();
     if (welcomeTransitionCleanup) welcomeTransitionCleanup(false);
     conversationId = null;
     el.messages.replaceChildren();
@@ -1072,6 +1243,10 @@ ${SCIENCE_TUTOR_RULE}`
     target.hidden = false;
   }
   function clearNotice() { el.notice.hidden = true; el.chatNotice.hidden = true; }
+  function clearTypingIndicator() {
+    const indicator = $("#chatArea .typing-indicator");
+    if (indicator) indicator.remove();
+  }
   function setAttachment(file) {
     if (!file) return;
     const inChat = Boolean(getChat() && getChat().messages.length);
@@ -1116,6 +1291,7 @@ ${SCIENCE_TUTOR_RULE}`
     return chat;
   }
   function renderMessages(chat) {
+    clearTypingIndicator();
     if (welcomeTransitionCleanup) welcomeTransitionCleanup(chat.messages.length > 0);
     el.messages.replaceChildren();
     el.welcome.hidden = chat.messages.length > 0;
@@ -1128,13 +1304,6 @@ ${SCIENCE_TUTOR_RULE}`
       if (messages[cursor].role === "user") return messages[cursor].text;
     }
     return "";
-  }
-  function hasStudyContent(prompt, answer) {
-    if (isStudyRequest(prompt)) return true;
-    const hasKatex = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\]|(?<!\\)\$(?!\$)[^\n$]+?\$)/.test(answer);
-    const hasTable = /^\s*\|.+\|\s*$/m.test(answer) && /^\s*\|?\s*:?-{3,}/m.test(answer);
-    const listItems = (answer.match(/^\s*(?:[-*+]|\d+[.)])\s+\S.+$/gm) || []).length;
-    return hasKatex || hasTable || (answer.length > 350 && listItems >= 3);
   }
   function isStudyRequest(text) {
     const message = String(text || "");
@@ -1181,7 +1350,7 @@ ${SCIENCE_TUTOR_RULE}`
     if (message.role === "assistant") {
       const actions = document.createElement("div");
       actions.className = "message-actions";
-      const isStudyMessage = hasStudyContent(prompt, message.text);
+      const isStudyMessage = isStudyRequest(prompt);
       actions.classList.toggle("has-study-content", isStudyMessage);
       const studyButtons = [];
       const language = studyLanguage(message.text);
@@ -1245,6 +1414,7 @@ ${SCIENCE_TUTOR_RULE}`
     }
     row.append(content);
     el.messages.append(row);
+    return row;
   }
   function renderMarkdown(text) {
     text = normalizeMathMarkup(text);
@@ -1600,37 +1770,50 @@ ${SCIENCE_TUTOR_RULE}`
     return indicator;
   }
   function createStreamingRenderer(chat) {
+    let row = null;
     let bubble = null;
-    let latestText = "";
+    let bubbleText = null;
+    let pendingText = "";
     let renderFrame = 0;
     const renderUpdate = () => {
       renderFrame = 0;
-      if (!bubble || !bubble.isConnected) return;
-      bubble.innerHTML = renderMarkdown(latestText);
-      renderMath(bubble);
-      renderMermaid(bubble);
+      if (!bubbleText || !bubbleText.parentNode.isConnected) return;
+      bubbleText.appendData(pendingText);
+      pendingText = "";
       scrollBottom();
     };
-    return (text) => {
+    const render = (text) => {
       const activeChat = getChat();
       if (!activeChat || activeChat.id !== chat.id) return;
       if (!bubble) {
-        const indicator = el.messages.querySelector(".typing-indicator");
-        if (indicator) indicator.remove();
-        const row = document.createElement("article");
+        clearTypingIndicator();
+        row = document.createElement("article");
         row.className = "message-row assistant";
         row.append(avatarNode(getCharacter(chat.characterId), "message-avatar"));
         const content = document.createElement("div");
         content.className = "message-content";
         bubble = document.createElement("div");
-        bubble.className = "message-bubble";
+        bubble.className = "message-bubble is-streaming";
+        bubbleText = document.createTextNode("");
+        bubble.append(bubbleText);
         content.append(bubble);
         row.append(content);
         el.messages.append(row);
       }
-      latestText = text;
+      pendingText += text;
       if (!renderFrame) renderFrame = requestAnimationFrame(renderUpdate);
     };
+    render.finish = (text, index, prompt) => {
+      if (renderFrame) cancelAnimationFrame(renderFrame);
+      renderFrame = 0;
+      pendingText = "";
+      const activeChat = getChat();
+      if (!activeChat || activeChat.id !== chat.id) return;
+      if (row && row.isConnected) row.remove();
+      appendMessage({ role: "assistant", text }, chat.characterId, index, prompt);
+      scrollBottom();
+    };
+    return render;
   }
   function createRequestTimeout(controller) {
     let expired = false;
@@ -1683,22 +1866,23 @@ ${SCIENCE_TUTOR_RULE}`
       el.welcome.hidden = true;
       el.chatComposer.hidden = false;
     }
-    el.messages.replaceChildren();
-    chat.messages.forEach((message, index) => appendMessage(message, chat.characterId, index, previousUserPrompt(chat.messages, index)));
+    appendMessage(userMessage, chat.characterId, chat.messages.length - 1,
+      previousUserPrompt(chat.messages, chat.messages.length - 1));
     renderHistory();
     isSending = true;
     const controller = new AbortController();
     abortController = controller;
     const timeout = createRequestTimeout(controller);
-    el.messages.append(typingIndicator(getCharacter(chat.characterId)));
+    $("#chatArea").append(typingIndicator(getCharacter(chat.characterId)));
     setSendingState(true);
     scrollBottom(true);
+    const renderStream = createStreamingRenderer(chat);
     try {
-      const answer = await requestAssistantResponse(chat, controller.signal, createStreamingRenderer(chat));
+      const answer = await requestAssistantResponse(chat, controller.signal, renderStream);
       chat.messages.push({ role: "assistant", text: answer });
       chat.updatedAt = Date.now();
       persist(STORE.chats, chats);
-      if (getChat() && getChat().id === chat.id) renderMessages(chat);
+      renderStream.finish(answer, chat.messages.length - 1, previousUserPrompt(chat.messages, chat.messages.length - 1));
       renderHistory();
     } catch (error) {
       if (error.name === "AbortError" && !timeout.expired()) {
@@ -1710,6 +1894,7 @@ ${SCIENCE_TUTOR_RULE}`
       if (getChat() && getChat().id === chat.id) renderMessages(chat);
     } finally {
       isSending = false;
+      clearTypingIndicator();
       timeout.clear();
       if (abortController === controller) abortController = null;
       setSendingState(false);
@@ -1722,11 +1907,11 @@ ${SCIENCE_TUTOR_RULE}`
     catch (error) { console.error("Không thể đọc bộ nhớ dài hạn:", error); }
     return [OUTPUT_QUALITY_RULE, getCharacter(chat.characterId).prompt,
       memory ? `User memory to remember across conversations:\n${memory}` : "",
-      LANGUAGE_RULE, CONVERSATION_RULES].filter(Boolean).join("\n\n");
+      LANGUAGE_RULE, CONVERSATION_RULES, REASONING_RULE].filter(Boolean).join("\n\n");
   }
   async function requestAssistantResponse(chat, signal, onToken) {
     if (settings.aiProvider !== "gemini") return requestOllama(chat, signal, onToken);
-    const contents = chat.messages.slice(-6).map((message) => {
+    const contents = chat.messages.slice(-MAX_CONTEXT_MESSAGES).map((message) => {
       const parts = [{ text: message.text || "" }];
       if (message.image && typeof message.image.data === "string") {
         const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]+)$/.exec(message.image.data);
@@ -1742,7 +1927,7 @@ ${SCIENCE_TUTOR_RULE}`
       || /RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(error.message || "")));
   }
   async function requestGeminiWithKey(apiKey, systemPrompt, contents, signal, onToken) {
-    const url = new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent");
+    const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_CHAT_MODEL}:streamGenerateContent`);
     url.searchParams.set("alt", "sse");
     url.searchParams.set("key", apiKey);
     let response;
@@ -1753,7 +1938,9 @@ ${SCIENCE_TUTOR_RULE}`
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents,
-          generationConfig: { temperature: 0.45 }
+          generationConfig: {
+            thinkingConfig: { thinkingLevel: "low" }
+          }
         }),
         signal
       });
@@ -1799,9 +1986,11 @@ ${SCIENCE_TUTOR_RULE}`
         && payload.candidates[0].content && payload.candidates[0].content.parts;
       if (!Array.isArray(parts)) return;
       parts.forEach((part) => {
-        if (typeof part.text === "string") answer += part.text;
+        if (typeof part.text === "string") {
+          answer += part.text;
+          if (typeof onToken === "function") onToken(part.text);
+        }
       });
-      if (answer && typeof onToken === "function") onToken(answer);
     };
     const processLine = (line) => {
       if (!line) { processEvent(); return; }
@@ -1846,7 +2035,7 @@ ${SCIENCE_TUTOR_RULE}`
     throw new Error("Không thể hoàn tất yêu cầu Gemini.");
   }
   async function requestOllama(chat, signal, onToken) {
-    const recent = chat.messages.slice(-6).map((message) => ({
+    const recent = chat.messages.slice(-MAX_CONTEXT_MESSAGES).map((message) => ({
       role: message.role,
       content: message.text,
       ...(message.image ? { images: [message.image.data] } : {})
@@ -1890,7 +2079,7 @@ ${SCIENCE_TUTOR_RULE}`
       const content = data.message && typeof data.message.content === "string" ? data.message.content : "";
       if (content) {
         answer += content;
-        if (typeof onToken === "function") onToken(answer);
+        if (typeof onToken === "function") onToken(content);
       }
     };
     while (true) {
@@ -3002,14 +3191,15 @@ ${SCIENCE_TUTOR_RULE}`
     const controller = new AbortController();
     abortController = controller;
     const timeout = createRequestTimeout(controller);
-    el.messages.append(typingIndicator(getCharacter(chat.characterId)));
+    $("#chatArea").append(typingIndicator(getCharacter(chat.characterId)));
     setSendingState(true);
+    const renderStream = createStreamingRenderer(chat);
     try {
-      const answer = await requestAssistantResponse(chat, controller.signal, createStreamingRenderer(chat));
+      const answer = await requestAssistantResponse(chat, controller.signal, renderStream);
       chat.messages.push({ role: "assistant", text: answer });
       chat.updatedAt = Date.now();
       persist(STORE.chats, chats);
-      renderMessages(chat);
+      renderStream.finish(answer, chat.messages.length - 1, previousUserPrompt(chat.messages, chat.messages.length - 1));
       renderHistory();
     } catch (error) {
       if (error.name === "AbortError" && !timeout.expired()) {
@@ -3021,16 +3211,22 @@ ${SCIENCE_TUTOR_RULE}`
       renderMessages(chat);
     } finally {
       isSending = false;
+      clearTypingIndicator();
       timeout.clear();
       if (abortController === controller) abortController = null;
       setSendingState(false);
     }
   }
-  function openSettings(unlock = false) {
+  function openSettings() {
     el.model.value = settings.model;
     el.aiProvider.value = settings.aiProvider;
     el.geminiApiKey1.value = settings.geminiApiKey1;
     el.geminiApiKey2.value = settings.geminiApiKey2;
+    el.themeMode.value = appearance.mode;
+    el.themeAccentAuto.checked = !appearance.accentColor;
+    el.themeAccentColor.value = appearance.accentColor || getCharacter().color;
+    el.themeAccentColor.disabled = el.themeAccentAuto.checked;
+    renderChatBackgroundControls();
     [el.geminiApiKey1, el.geminiApiKey2].forEach((input) => { input.type = "password"; });
     document.querySelectorAll("[data-toggle-password]").forEach((button) => {
       button.setAttribute("aria-pressed", "false");
@@ -3041,10 +3237,7 @@ ${SCIENCE_TUTOR_RULE}`
     updateProviderSettingsVisibility();
     el.settingsStatus.textContent = "";
     el.backupStatus.textContent = "";
-    el.adminPassword.value = "";
-    adminUnlocked = unlock || adminUnlocked;
     setAdminState();
-    renderAvatarUploads();
     applyLanguage(activeDictionary);
     showAnimatedPanel(el.settings);
     $("#closeSettingsButton").focus();
@@ -3055,9 +3248,7 @@ ${SCIENCE_TUTOR_RULE}`
     el.ollamaSettings.hidden = useGemini;
   }
   function setAdminState() {
-    el.adminPanel.hidden = !adminUnlocked;
-    el.adminStatus.textContent = adminUnlocked ? textFor("adminOpen") : textFor("adminLocked");
-    if (adminUnlocked) renderAdminPromptEditor();
+    el.adminPanel.hidden = true;
   }
   function renderAdminPromptEditor() {
     const character = characters.find((item) => item.id === el.adminPromptCharacter.value) || characters[0];
@@ -3200,21 +3391,30 @@ ${SCIENCE_TUTOR_RULE}`
     el.backupStatus.textContent = "Đã khôi phục avatar từ file backup.";
   }
   function saveSettings() {
-    const model = el.model.value.trim();
-    const aiProvider = el.aiProvider.value === "gemini" ? "gemini" : "ollama";
-    if (aiProvider === "ollama" && !model) {
-      el.settingsStatus.textContent = "Tên model không được để trống.";
-      return;
-    }
-    const previousSettings = settings;
-    settings = {
-      ...settings,
-      ...(aiProvider === "ollama" ? { model } : {}),
-      aiProvider,
-      geminiApiKey1: el.geminiApiKey1.value.trim(),
-      geminiApiKey2: el.geminiApiKey2.value.trim()
+    const nextAppearance = {
+      mode: el.themeMode.value === "light" ? "light" : "dark",
+      accentColor: el.themeAccentAuto.checked ? "" : el.themeAccentColor.value
     };
-    if (!persistSettings()) { settings = previousSettings; return; }
+    if (!persist(STORE.appearance, nextAppearance)) return;
+    appearance = nextAppearance;
+    applyAppearance();
+    if (adminUnlocked) {
+      const model = el.model.value.trim();
+      const aiProvider = el.aiProvider.value === "gemini" ? "gemini" : "ollama";
+      if (aiProvider === "ollama" && !model) {
+        el.settingsStatus.textContent = "Tên model không được để trống.";
+        return;
+      }
+      const previousSettings = settings;
+      settings = {
+        ...settings,
+        ...(aiProvider === "ollama" ? { model } : {}),
+        aiProvider,
+        geminiApiKey1: el.geminiApiKey1.value.trim(),
+        geminiApiKey2: el.geminiApiKey2.value.trim()
+      };
+      if (!persistSettings()) { settings = previousSettings; return; }
+    }
     el.settingsStatus.textContent = activeLocale === "vi" ? "Đã lưu." : "Saved.";
   }
   function openMemory() {
@@ -3302,7 +3502,7 @@ ${SCIENCE_TUTOR_RULE}`
     }
   });
   el.accountTrigger.addEventListener("click", () => {
-    if (!(userAccount && userAccount.isLoggedIn)) { openAccountModal(); return; }
+    if (!(userAccount && userAccount.isLoggedIn) && !guestSession) { openAccountModal(); return; }
     if (el.accountMenu.hidden) {
       showAnimatedPanel(el.accountMenu);
       el.accountTrigger.setAttribute("aria-expanded", "true");
@@ -3342,6 +3542,7 @@ ${SCIENCE_TUTOR_RULE}`
     if (!el.accountNameInput.value.trim() || submit.disabled) return;
     submit.disabled = true;
     try { await finishAccountSignup(el.accountNameInput.value); }
+    catch (error) { setTextContent(el.accountProviderHelp, error.message || getAccountCopy().storageFailed); }
     finally { submit.disabled = false; }
   });
   $("#accountBackButton").addEventListener("click", () => {
@@ -3357,6 +3558,16 @@ ${SCIENCE_TUTOR_RULE}`
     hideAnimatedPanel(el.accountMenu);
     el.accountTrigger.setAttribute("aria-expanded", "false");
     el.sidebarAvatarInput.click();
+  });
+  $("#guestSignInButton").addEventListener("click", () => {
+    hideAnimatedPanel(el.accountMenu);
+    el.accountTrigger.setAttribute("aria-expanded", "false");
+    openAccountModal("signIn");
+  });
+  $("#guestSignUpButton").addEventListener("click", () => {
+    hideAnimatedPanel(el.accountMenu);
+    el.accountTrigger.setAttribute("aria-expanded", "false");
+    openAccountModal("signUp");
   });
   $("#renameAccountButton").addEventListener("click", () => {
     hideAnimatedPanel(el.accountMenu);
@@ -3418,8 +3629,31 @@ ${SCIENCE_TUTOR_RULE}`
   bindForm(el.form, el.input);
   bindForm(el.formClone, el.inputClone);
   $("#openSettingsButton").addEventListener("click", () => openSettings());
+  $("#guestLoginButton").addEventListener("click", enterGuestMode);
+  $("#continueAsGuestButton").addEventListener("click", () => {
+    hideAnimatedPanel(el.accountModal);
+    enterGuestMode();
+  });
   $("#closeSettingsButton").addEventListener("click", () => hideAnimatedPanel(el.settings));
   $("#saveSettingsButton").addEventListener("click", saveSettings);
+  el.themeAccentAuto.addEventListener("change", () => {
+    el.themeAccentColor.disabled = el.themeAccentAuto.checked;
+  });
+  el.themeAccentColor.addEventListener("input", () => {
+    el.themeAccentAuto.checked = false;
+    el.themeAccentColor.disabled = false;
+  });
+  $("#chooseChatBackgroundButton").addEventListener("click", () => el.chatBackgroundInput.click());
+  el.chatBackgroundInput.addEventListener("change", async () => {
+    try { await saveChatBackground(el.chatBackgroundInput.files[0]); }
+    finally { el.chatBackgroundInput.value = ""; }
+  });
+  el.removeChatBackgroundButton.addEventListener("click", removeChatBackground);
+  el.chatBackgroundVideo.addEventListener("error", () => {
+    if (document.documentElement.dataset.chatBackground !== "video") return;
+    el.chatBackgroundStatus.textContent = "Trình duyệt không phát được video MP4 này.";
+    showNotice(el.chatBackgroundStatus.textContent, true);
+  });
   el.aiProvider.addEventListener("change", updateProviderSettingsVisibility);
   document.querySelectorAll("[data-toggle-password]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -3431,11 +3665,6 @@ ${SCIENCE_TUTOR_RULE}`
         ? (input.id === "geminiApiKey2" ? "Ẩn khóa API dự phòng" : "Ẩn khóa API")
         : (input.id === "geminiApiKey2" ? "Hiện khóa API dự phòng" : "Hiện khóa API"));
     });
-  });
-  el.adminPromptCharacter.addEventListener("change", renderAdminPromptEditor);
-  $("#saveAdminPromptButton").addEventListener("click", saveAdminPrompt);
-  el.adminPassword.addEventListener("input", () => {
-    if (el.adminPassword.value === "kessoku2026") { adminUnlocked = true; setAdminState(); }
   });
   $("#exportAvatarsButton").addEventListener("click", async () => {
     try { await exportAvatarBackup(); }
@@ -3477,7 +3706,6 @@ ${SCIENCE_TUTOR_RULE}`
       el.accountTrigger.setAttribute("aria-expanded", "false");
       hideSidebar();
     }
-    if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "a") { event.preventDefault(); openSettings(true); }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); newChat(); }
   });
 
@@ -3495,13 +3723,15 @@ ${SCIENCE_TUTOR_RULE}`
     }
     if (shouldPersistSettings) persistSettings();
     await initializeLanguage();
+    applyAppearance();
+    renderChatBackgroundControls();
     updateCharacterChrome();
     initializeLoginBanner();
     renderAvatarUploads();
     renderHistory();
     const last = chats.sort((a, b) => b.updatedAt - a.updatedAt)[0];
     if (last) openChat(last.id);
-    setAuthenticatedView(Boolean(userAccount && userAccount.isLoggedIn));
+    setAuthenticatedView(Boolean((userAccount && userAccount.isLoggedIn) || guestSession));
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initializeApp, { once: true });
   else initializeApp();
