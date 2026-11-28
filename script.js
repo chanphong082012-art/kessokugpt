@@ -636,8 +636,8 @@ ${SCIENCE_TUTOR_RULE}`
     setText("#adminAvatarHeading", get("avatarTitle"));
     setText("#adminAiHeading", activeLocale === "vi" ? "Cấu hình AI" : "AI configuration");
     setText("#geminiServerHelp", activeLocale === "vi"
-      ? "Gemini được gọi qua máy chủ Node.js. Hãy cấu hình GEMINI_API_KEY trong tệp .env; khóa không nằm trong trình duyệt."
-      : "Gemini runs through the Node.js server. Set GEMINI_API_KEY in .env; the key never reaches the browser.");
+      ? "Gemini được gọi qua máy chủ; khóa bí mật không được gửi tới trình duyệt."
+      : "Gemini runs through the server; the secret key is never sent to the browser.");
     webSearchButtons.forEach((button) => {
       button.setAttribute("aria-label", activeLocale === "vi" ? "Tìm kiếm trên web" : "Search the web");
       const label = button.querySelector("span");
@@ -1978,7 +1978,7 @@ ${SCIENCE_TUTOR_RULE}`
     if (window.location.protocol === "file:") {
       throw new Error("Hãy chạy npm start và mở http://127.0.0.1:3000 để dùng Gemini.");
     }
-    const url = "/api/chat";
+    const url = new URL("/api/gemini", window.location.origin);
     let response;
     try {
       response = await fetch(url, {

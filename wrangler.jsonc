@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "kessoku-ai-study",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-28",
+  "vars": {
+    "GEMINI_MODEL": "gemini-3.5-flash-lite"
+  },
+  "secrets": {
+    "required": ["GEMINI_API_KEY"]
+  },
+  "ratelimits": [
+    {
+      "name": "CHAT_LIMITER",
+      "namespace_id": "84073129",
+      "simple": {
+        "limit": 30,
+        "period": 60
+      }
+    }
+  ],
+  "assets": {
+    "directory": "./worker-assets/",
+    "run_worker_first": ["/api/*"]
+  }
+}

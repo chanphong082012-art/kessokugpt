@@ -13,3 +13,15 @@ The chat endpoint streams Gemini responses through the server, so the Gemini key
 Keep this initial server bound to localhost. Do not expose it publicly until authentication, per-user quotas, and database-backed account controls are implemented.
 
 Voice input and read-aloud are not included. Account login, cloud sync, document ingestion, and external OAuth still need their own server routes, database migrations, and provider credentials.
+
+## Deploy to Cloudflare Workers
+
+The Worker serves only the generated `worker-assets/` frontend files and handles `/api/*`; it never deploys `.env` or `.dev.vars`.
+
+1. Run `npm install` and `npx wrangler login`.
+2. For local Worker development, copy `.dev.vars.example` to `.dev.vars` and add `GEMINI_API_KEY` there. `.dev.vars` is ignored by Git; Wrangler loads it instead of `.env` when both files exist.
+3. For the deployed Worker, run `npx wrangler secret put GEMINI_API_KEY` and enter the key at Wrangler's prompt. Do not put it in `wrangler.jsonc`, GitHub Actions, or chat messages.
+4. Run `npm run worker:dev` to test locally or `npm run worker:deploy` to publish manually.
+5. To deploy through GitHub Actions, add `CLOUDFLARE_API_TOKEN` as a repository secret and `CLOUDFLARE_ACCOUNT_ID` as a repository variable. The Gemini key remains a Cloudflare Worker secret; the workflow never receives it.
+
+The Worker applies an approximate 30-requests-per-minute per-IP rate limit. This is not user authentication or a per-account quota; configure Cloudflare protections and billing alerts before sharing the public URL.
