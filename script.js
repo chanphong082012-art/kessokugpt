@@ -1742,7 +1742,7 @@ ${SCIENCE_TUTOR_RULE}`
       || /RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(error.message || "")));
   }
   async function requestGeminiWithKey(apiKey, systemPrompt, contents, signal, onToken) {
-    const url = new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent");
+    const url = new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent");
     url.searchParams.set("alt", "sse");
     url.searchParams.set("key", apiKey);
     let response;
