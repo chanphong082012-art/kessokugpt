@@ -19,30 +19,23 @@
         <p>LEARN, CREATE, AND ROCK ON</p>
         <h2>Cùng nhau học<br>theo cách của bạn.</h2>
       </div>
-      <button class="login-banner-button" id="changeLoginBannerButton" type="button">📷 Đổi ảnh nền</button>
-      <input id="loginBannerInput" type="file" accept="image/*" hidden>
     </div>
     <div class="login-panel">
       <div class="login-form-wrap">
         <div class="login-mobile-brand"><span class="brand-mark">K</span><span>KESSOKU <b>AI</b></span></div>
         <p class="login-kicker">KESSOKU BAND STUDY SPACE</p>
-        <h1 id="loginTitle">Học tập, trò chuyện<br><span>cùng KessokuGPT.</span></h1>
-        <p class="login-description">Đăng nhập tài khoản đang chờ cấu hình xác thực email. Bạn có thể trò chuyện ngay ở chế độ khách.</p>
-        <form class="login-form" id="loginForm" hidden>
-          <label for="loginNameInput">Tên hiển thị</label>
-          <input class="login-name-input" id="loginNameInput" type="text" maxlength="40" autocomplete="name" placeholder="Bạn muốn được gọi là gì?" required>
-          <p class="login-error" id="loginError" role="status" hidden></p>
-          <button class="login-submit" id="loginSubmitButton" type="submit"><span>Tạo tài khoản / Đăng nhập</span><span aria-hidden="true">→</span></button>
-        </form>
-        <div class="login-divider" hidden><span>hoặc tiếp tục với</span></div>
-        <div class="login-providers" aria-label="Nền tảng liên kết">
-          <button class="login-provider" type="button" data-provider="google" aria-label="Tiếp tục với Google" disabled><span class="google-g">G</span></button>
-          <button class="login-provider" type="button" data-provider="discord" aria-label="Tiếp tục với Discord" disabled><span class="discord-mark">◈</span></button>
-          <button class="login-provider" type="button" data-provider="facebook" aria-label="Tiếp tục với Facebook" disabled><span class="facebook-mark">f</span></button>
-          <button class="login-provider" type="button" data-provider="tiktok" aria-label="Tiếp tục với TikTok" disabled><span class="tiktok-mark">♪</span></button>
+        <h1 id="loginTitle">Một không gian học tập<br><span>đậm chất Kessoku.</span></h1>
+        <p class="login-description">Cùng Nijika, Bocchi, Ryo hoặc Kita tìm hiểu kiến thức, giải bài tập và biến ý tưởng thành điều bạn có thể tự tin chia sẻ.</p>
+        <div class="intro-character-strip" aria-label="Chọn nhân vật">
+          <button class="intro-character selected" type="button" data-character="nijika" aria-label="Chọn Nijika Ijichi" aria-pressed="true"><img src="avatars/nijika.jpg" alt="Nijika Ijichi"></button>
+          <button class="intro-character" type="button" data-character="bocchi" aria-label="Chọn Hitori Gotoh" aria-pressed="false"><img src="avatars/bocchi.png" alt="Hitori Gotoh"></button>
+          <button class="intro-character" type="button" data-character="ryo" aria-label="Chọn Ryo Yamada" aria-pressed="false"><img src="avatars/ryo.jpg" alt="Ryo Yamada"></button>
+          <button class="intro-character" type="button" data-character="kita" aria-label="Chọn Ikuyo Kita" aria-pressed="false"><img src="avatars/kita.jpg" alt="Ikuyo Kita"></button>
+          <span id="introSelectedCharacter">Nijika Ijichi</span>
         </div>
-        <p class="login-local-note" id="loginAuthNotice">OAuth và mã OTP chưa được cấu hình. Chế độ khách lưu lịch sử trò chuyện chỉ trên thiết bị này.</p>
-        <button class="login-submit guest-login-button" id="guestLoginButton" type="button"><span>Đăng nhập không cần tài khoản</span><span aria-hidden="true">→</span></button>
+        <button class="login-submit intro-enter-button" id="guestLoginButton" type="button">
+          <span>Chat với thành viên trong Kessoku Band</span><span aria-hidden="true">→</span>
+        </button>
       </div>
     </div>
   </section>
@@ -59,15 +52,12 @@
         <div class="account-menu-wrap">
           <button class="account-trigger" id="accountTrigger" type="button" aria-expanded="false">
             <span class="sidebar-avatar" id="sidebarAvatar">K</span>
-            <span class="account-label" id="accountLabel">Đăng nhập / Đăng ký</span>
+            <span class="account-label" id="accountLabel">Hồ sơ cá nhân</span>
             <svg class="account-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
           </button>
           <div class="account-menu" id="accountMenu" hidden>
             <button id="changeProfileAvatarButton" type="button"><span>Đổi avatar cá nhân</span></button>
             <button id="renameAccountButton" type="button"><span>Đổi tên hiển thị</span></button>
-            <button id="logoutButton" type="button"><span>Đăng xuất</span></button>
-            <button id="guestSignInButton" type="button" hidden><span>Sign in</span></button>
-            <button id="guestSignUpButton" type="button" hidden><span>Sign up</span></button>
           </div>
           <input id="sidebarAvatarInput" type="file" accept="image/*" hidden>
         </div>
@@ -111,6 +101,7 @@
           <div class="composer-wrap welcome-composer">
             <form class="composer" id="chatForm">
               <button class="attach-button" id="attachButton" type="button" aria-label="Đính kèm ảnh">＋</button>
+              <button class="composer-tool-button" id="webSearchToggle" type="button" aria-label="Tìm kiếm trên web" aria-pressed="false">⌕ <span>Web</span></button>
               <textarea id="messageInput" rows="1" placeholder="Hỏi bất cứ điều gì"></textarea>
               <button class="send-button" id="sendButton" type="submit" aria-label="Gửi tin nhắn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
               <button class="send-button stop-button" id="stopButton" type="button" aria-label="Dừng trả lời" hidden>■</button>
@@ -125,6 +116,7 @@
         <div class="composer-wrap chat-composer" id="chatComposer" hidden>
           <form class="composer" id="chatFormClone">
             <button class="attach-button" id="attachButtonClone" type="button" aria-label="Đính kèm ảnh">＋</button>
+            <button class="composer-tool-button" id="webSearchToggleClone" type="button" aria-label="Tìm kiếm trên web" aria-pressed="false">⌕ <span>Web</span></button>
             <textarea id="messageInputClone" rows="1" placeholder="Hỏi bất cứ điều gì"></textarea>
             <button class="send-button" id="sendButtonClone" type="submit" aria-label="Gửi tin nhắn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
             <button class="send-button stop-button" id="stopButtonClone" type="button" aria-label="Dừng trả lời" hidden>■</button>
@@ -182,21 +174,11 @@
             <h3 id="adminAiHeading">Cấu hình AI</h3>
             <label class="field-label" for="aiProvider">Nguồn AI</label>
             <select class="text-field" id="aiProvider">
-              <option value="gemini">☁️ Gemini Cloud</option>
+              <option value="gemini">☁️ Gemini Cloud (máy chủ)</option>
               <option value="ollama">💻 Local Ollama</option>
             </select>
-            <div class="provider-settings" id="geminiSettings" hidden>
-              <label class="field-label" for="geminiApiKey1">Gemini API Key 1 (Chính)</label>
-              <div class="password-field">
-                <input class="text-field" id="geminiApiKey1" type="password" autocomplete="off" placeholder="AIzaSy..." spellcheck="false">
-                <button class="password-toggle" type="button" data-toggle-password="geminiApiKey1" aria-label="Hiện khóa API" aria-pressed="false">👁</button>
-              </div>
-              <label class="field-label" for="geminiApiKey2">Gemini API Key 2 (Dự phòng khi Key 1 hết quota)</label>
-              <div class="password-field">
-                <input class="text-field" id="geminiApiKey2" type="password" autocomplete="off" placeholder="AIzaSy..." spellcheck="false">
-                <button class="password-toggle" type="button" data-toggle-password="geminiApiKey2" aria-label="Hiện khóa API dự phòng" aria-pressed="false">👁</button>
-              </div>
-              <p class="field-help">Khóa lưu trong LocalStorage trên thiết bị này, không được mã hóa. Việc ẩn ô nhập không ngăn người khác có quyền truy cập trình duyệt xem khóa.</p>
+            <div class="provider-settings" id="geminiSettings">
+              <p class="field-help" id="geminiServerHelp">Gemini được gọi qua máy chủ Node.js. Hãy cấu hình GEMINI_API_KEY trong tệp .env; khóa không nằm trong trình duyệt.</p>
             </div>
             <div class="provider-settings" id="ollamaSettings" hidden>
               <label class="field-label" for="modelInput">Tên model Ollama</label>
@@ -216,7 +198,7 @@
           </div>
         </section>
       </div>
-      <footer class="modal-footer"><span class="save-status" id="settingsStatus" role="status"></span><button class="button-primary" id="saveSettingsButton" type="button">Lưu</button></footer>
+      <footer class="modal-footer"><button class="button-secondary" id="returnToIntroButton" type="button">Về phần mở đầu</button><span class="save-status" id="settingsStatus" role="status"></span><button class="button-primary" id="saveSettingsButton" type="button">Lưu</button></footer>
     </div>
   </section>
 
@@ -253,35 +235,6 @@
     </div>
   </section>
 
-  <section class="modal-backdrop account-backdrop" id="accountModal" hidden>
-    <div class="dialog account-dialog">
-      <header class="account-modal-header"><div class="account-modal-brand"><span class="brand-mark">K</span><span>KESSOKU <b>AI</b></span></div><button class="icon-button modal-close" id="closeAccountButton" type="button" aria-label="Đóng">×</button></header>
-      <div class="account-modal-body">
-        <div id="accountLoginStep">
-          <h2 id="accountModalTitle">Chào mừng đến Kessoku</h2>
-          <p class="account-intro" id="accountIntro">Chọn một nền tảng để tạo hồ sơ trên thiết bị này.</p>
-          <div class="provider-list">
-            <button class="provider-button" type="button" data-provider="google" disabled><span class="provider-icon">G</span><span data-provider-label="google">Tiếp tục với Google</span></button>
-            <button class="provider-button" type="button" data-provider="discord" disabled><span class="provider-icon">◈</span><span data-provider-label="discord">Tiếp tục với Discord</span></button>
-            <button class="provider-button" type="button" data-provider="facebook" disabled><span class="provider-icon">f</span><span data-provider-label="facebook">Tiếp tục với Facebook</span></button>
-            <button class="provider-button" type="button" data-provider="tiktok" disabled><span class="provider-icon">♪</span><span data-provider-label="tiktok">Tiếp tục với TikTok</span></button>
-          </div>
-          <p class="account-local-note" id="accountLocalNote">OAuth và mã OTP chưa được cấu hình. Chế độ khách lưu lịch sử chỉ trên thiết bị này.</p>
-          <button class="button-primary guest-continue-button" id="continueAsGuestButton" type="button">Tiếp tục không cần tài khoản</button>
-        </div>
-        <form id="accountOnboardingStep" hidden>
-          <button class="account-back-button" id="accountBackButton" type="button"><span aria-hidden="true">←</span><span id="accountBackLabel">Quay lại</span></button>
-          <p class="modal-kicker account-provider-kicker" id="accountProviderKicker">TẠO HỒ SƠ CỤC BỘ</p>
-          <h2 id="accountOnboardingTitle">Bạn muốn được gọi là gì?</h2>
-          <label class="field-label" id="accountNameLabel" for="accountNameInput">Tên hiển thị</label>
-          <input class="text-field" id="accountNameInput" type="text" maxlength="40" autocomplete="name" placeholder="Nhập tên bạn muốn sử dụng..." required>
-          <p class="field-help" id="accountProviderHelp"></p>
-          <button class="button-primary account-submit" id="completeAccountButton" type="submit">Hoàn tất đăng ký</button>
-        </form>
-      </div>
-    </div>
-  </section>
-
   <section class="modal-backdrop" id="profileNameModal" hidden>
     <form class="dialog profile-name-dialog" id="profileNameForm">
       <header class="modal-header"><h2 id="profileNameTitle">Đổi tên hiển thị</h2><button class="icon-button modal-close" id="closeProfileNameButton" type="button" aria-label="Đóng">×</button></header>
@@ -297,8 +250,8 @@
       <div class="sync-avatar-wrap" id="syncAvatarWrap"><div class="sync-avatar" id="syncAvatar"></div></div>
       <p class="sync-character-name" id="syncCharacterName"></p>
       <p class="sync-quote" id="syncQuote"></p>
-      <p class="sync-status" id="syncStatus">Đang tải thông tin cá nhân và sao lưu tài khoản...</p>
-      <div class="sync-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="sync-progress-fill" id="syncProgressFill"></div><span class="sync-progress-glint"></span></div>
+      <p class="sync-status" id="syncStatus">Đang chuẩn bị phòng chat...</p>
+      <div class="sync-progress-track" id="syncProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="sync-progress-fill" id="syncProgressFill"></div><span class="sync-progress-glint"></span></div>
       <span class="sync-progress-label" id="syncProgressLabel">0%</span>
     </div>
   </section>

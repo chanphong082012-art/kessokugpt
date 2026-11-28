@@ -13,8 +13,8 @@
   };
   const OLLAMA_ENDPOINT = "https://inventory-knitting-expert-quad.trycloudflare.com";
   const CHAT_MODEL = "gemma3:4b";
-  const GEMINI_CHAT_MODEL = "gemini-3.5-flash-lite";
   const MAX_CONTEXT_MESSAGES = 15;
+  const STREAM_UPDATE_INTERVAL = 1000 / 60;
   const LOGIN_PROVIDERS = ["local", "google", "discord", "facebook", "tiktok"];
   const GUEST_SESSION_KEY = "kessoku-guest-session";
   const AVATAR_DB = "KessokuAvatarDB";
@@ -151,7 +151,6 @@ ${SCIENCE_TUTOR_RULE}`
     imageInput: $("#imageInput"), preview: $("#attachmentPreview"), previewClone: $("#attachmentPreviewClone"),
     settings: $("#settingsModal"), notes: $("#notesModal"), model: $("#modelInput"),
     aiProvider: $("#aiProvider"), geminiSettings: $("#geminiSettings"), ollamaSettings: $("#ollamaSettings"),
-    geminiApiKey1: $("#geminiApiKey1"), geminiApiKey2: $("#geminiApiKey2"),
     themeMode: $("#themeMode"), themeAccentColor: $("#themeAccentColor"), themeAccentAuto: $("#themeAccentAuto"),
     chatBackgroundInput: $("#chatBackgroundInput"), chatBackgroundPreview: $("#chatBackgroundPreview"),
     chatBackgroundVideo: $("#chatBackgroundVideo"), chatBackgroundPreviewVideo: $("#chatBackgroundPreviewVideo"),
@@ -179,6 +178,7 @@ ${SCIENCE_TUTOR_RULE}`
     syncQuote: $("#syncQuote"), syncProgressFill: $("#syncProgressFill"), syncProgressLabel: $("#syncProgressLabel"),
     syncProgress: $(".sync-progress-track"), syncProgressGlint: $(".sync-progress-glint")
   };
+  const webSearchButtons = [$("#webSearchToggle"), $("#webSearchToggleClone")];
   const storedSettings = readJSON(STORE.settings, null);
   const savedSettings = storedSettings && typeof storedSettings === "object" ? storedSettings : defaults;
   const legacyAvatars = savedSettings && savedSettings.avatars && typeof savedSettings.avatars === "object"
@@ -187,14 +187,20 @@ ${SCIENCE_TUTOR_RULE}`
   const shouldPersistDefaultModel = !storedModel || storedModel === previousDefaultModel;
   const storedOllamaUrl = storedSettings && typeof storedSettings.ollamaUrl === "string" ? storedSettings.ollamaUrl.trim() : "";
   const shouldPersistSettings = shouldPersistDefaultModel || storedOllamaUrl !== OLLAMA_ENDPOINT;
+  const hasLegacyGeminiKeys = Boolean(savedSettings && (savedSettings.geminiApiKey1 || savedSettings.geminiApiKey2));
   let settings = {
     model: shouldPersistDefaultModel ? defaults.model : storedModel,
     ollamaUrl: OLLAMA_ENDPOINT,
     aiProvider: savedSettings && ["gemini", "ollama"].includes(savedSettings.aiProvider)
-      ? savedSettings.aiProvider : defaults.aiProvider,
-    geminiApiKey1: savedSettings && typeof savedSettings.geminiApiKey1 === "string" ? savedSettings.geminiApiKey1 : "",
-    geminiApiKey2: savedSettings && typeof savedSettings.geminiApiKey2 === "string" ? savedSettings.geminiApiKey2 : ""
+      ? savedSettings.aiProvider : defaults.aiProvider
   };
+  if (hasLegacyGeminiKeys) {
+    const sanitizedSettings = { ...savedSettings };
+    delete sanitizedSettings.geminiApiKey1;
+    delete sanitizedSettings.geminiApiKey2;
+    try { localStorage.setItem(STORE.settings, JSON.stringify(sanitizedSettings)); }
+    catch (error) { console.warn("Không thể xóa khóa Gemini cũ khỏi LocalStorage:", error); }
+  }
   const storedAppearance = readJSON(STORE.appearance, {});
   let appearance = {
     mode: storedAppearance && storedAppearance.mode === "light" ? "light" : "dark",
@@ -205,8 +211,8 @@ ${SCIENCE_TUTOR_RULE}`
   const customPrompts = savedPrompts && typeof savedPrompts === "object" && !Array.isArray(savedPrompts) ? savedPrompts : {};
   let userAccount = null;
   let guestSession = false;
-  try { guestSession = sessionStorage.getItem(GUEST_SESSION_KEY) === "1"; }
-  catch (error) { console.warn("Không thể đọc phiên khách:", error); }
+  let guestEntryInProgress = false;
+  let webSearchEnabled = false;
   let selectedProvider = "";
   let accountAuthMode = "signIn";
   let syncProgressFrame = 0;
@@ -348,8 +354,8 @@ ${SCIENCE_TUTOR_RULE}`
     };
     setTextContent(el.accountLabel, account
       ? account.displayName
-      : (guestSession ? guestLabel : copy.signIn));
-    el.accountLabel.classList.toggle("is-guest", !(userAccount && userAccount.isLoggedIn));
+      : (activeLocale === "vi" ? "Hồ sơ cá nhân" : "Personal profile"));
+    if (el.accountLabel) el.accountLabel.classList.toggle("is-guest", !(userAccount && userAccount.isLoggedIn));
     setTextContent($("#changeProfileAvatarButton span"), copy.changeAvatar);
     setTextContent($("#renameAccountButton span"), copy.rename);
     setTextContent($("#logoutButton span"), copy.logout);
@@ -372,20 +378,20 @@ ${SCIENCE_TUTOR_RULE}`
       ? "OAuth và mã OTP chưa được cấu hình. Chế độ khách lưu lịch sử trò chuyện chỉ trên thiết bị này."
       : "OAuth and email OTP are not configured. Guest chat history stays on this device.");
     setTextContent($("#guestLoginButton span:first-child"), activeLocale === "vi"
-      ? "Đăng nhập không cần tài khoản" : "Continue without an account");
+      ? "Chat với thành viên trong Kessoku Band" : "Chat with a Kessoku Band member");
     setTextContent($("#continueAsGuestButton"), activeLocale === "vi"
       ? "Tiếp tục không cần tài khoản" : "Continue without an account");
     setTextContent($("#accountBackLabel"), copy.back);
     setTextContent($("#accountOnboardingTitle"), copy.onboardingTitle);
     setTextContent($("#accountNameLabel"), copy.nameLabel);
-    el.accountNameInput.placeholder = copy.placeholder;
+    if (el.accountNameInput) el.accountNameInput.placeholder = copy.placeholder;
     setTextContent($("#completeAccountButton"), copy.complete);
     setTextContent($("#accountProviderKicker"), copy.localProfile);
-    $("#accountBackButton").setAttribute("aria-label", copy.back);
+    if ($("#accountBackButton")) $("#accountBackButton").setAttribute("aria-label", copy.back);
     setTextContent(el.accountProviderHelp, copy.providerHelp);
-    $("#closeAccountButton").setAttribute("aria-label", copy.close);
+    if ($("#closeAccountButton")) $("#closeAccountButton").setAttribute("aria-label", copy.close);
     setTextContent($("#profileNameTitle"), copy.renameTitle);
-    $("#closeProfileNameButton").setAttribute("aria-label", copy.close);
+    if ($("#closeProfileNameButton")) $("#closeProfileNameButton").setAttribute("aria-label", copy.close);
     setTextContent($("#cancelProfileNameButton"), copy.cancel);
     setTextContent($("#profileNameForm button[type='submit']"), copy.saveName);
     document.querySelectorAll("[data-provider-label]").forEach((label) => {
@@ -423,12 +429,12 @@ ${SCIENCE_TUTOR_RULE}`
       el.accountAvatar.classList.add("is-guest-avatar");
       setTextContent(el.accountAvatar, "K");
     }
-    $("#renameAccountButton").hidden = isGuest;
-    $("#logoutButton").hidden = isGuest;
-    $("#guestSignInButton").hidden = !isGuest;
-    $("#guestSignUpButton").hidden = !isGuest;
-    el.accountTrigger.setAttribute("aria-label", account ? account.displayName : (guestSession ? guestLabel : getAccountCopy().signIn));
-    el.accountTrigger.setAttribute("title", account ? account.displayName : (guestSession ? guestLabel : getAccountCopy().signIn));
+    if ($("#renameAccountButton")) $("#renameAccountButton").hidden = false;
+    if ($("#logoutButton")) $("#logoutButton").hidden = true;
+    if ($("#guestSignInButton")) $("#guestSignInButton").hidden = true;
+    if ($("#guestSignUpButton")) $("#guestSignUpButton").hidden = true;
+    el.accountTrigger.setAttribute("aria-label", account ? account.displayName : (activeLocale === "vi" ? "Hồ sơ cá nhân" : "Personal profile"));
+    el.accountTrigger.setAttribute("title", account ? account.displayName : (activeLocale === "vi" ? "Hồ sơ cá nhân" : "Personal profile"));
     applyAccountCopy();
   }
   function openAccountModal(mode = "signIn") {
@@ -451,21 +457,38 @@ ${SCIENCE_TUTOR_RULE}`
       guestSession = false;
       try { sessionStorage.removeItem(GUEST_SESSION_KEY); }
       catch (error) { console.warn("Không thể xóa phiên khách:", error); }
-      el.loginForm.reset();
-      el.loginError.hidden = true;
-      setTextContent(el.loginError, "");
+      if (el.loginForm) el.loginForm.reset();
+      if (el.loginError) el.loginError.hidden = true;
+      if (el.loginError) setTextContent(el.loginError, "");
     }
   }
-  function enterGuestMode() {
-    guestSession = true;
-    try { sessionStorage.setItem(GUEST_SESSION_KEY, "1"); }
-    catch (error) {
-      console.warn("Không thể lưu phiên khách:", error);
-      showNotice("Chế độ khách chỉ hoạt động trong phiên hiện tại của trình duyệt.", true);
+  async function enterGuestMode() {
+    if (guestEntryInProgress) return;
+    guestEntryInProgress = true;
+    const guestButtons = [$("#guestLoginButton")];
+    guestButtons.forEach((button) => { button.disabled = true; });
+    try {
+      await runAccountSync(getCharacter(), activeLocale === "vi"
+        ? "Đang chuẩn bị phòng chat..." : "Preparing your chat...");
+      el.accountSyncScreen.hidden = true;
+      guestSession = true;
+      let sessionWarning = "";
+      try { sessionStorage.setItem(GUEST_SESSION_KEY, "1"); }
+      catch (error) {
+        console.warn("Không thể lưu phiên khách:", error);
+        sessionWarning = "Chế độ khách chỉ hoạt động trong phiên hiện tại của trình duyệt.";
+      }
+      renderAccountControls();
+      setAuthenticatedView(true);
+      if (sessionWarning) showNotice(sessionWarning, true);
+      el.input.focus();
+    } catch (error) {
+      console.error("Không thể chuyển vào phòng chat:", error);
+      showNotice(activeLocale === "vi" ? "Không thể mở phòng chat. Hãy thử lại." : "Could not open the chat. Please try again.", true);
+    } finally {
+      guestEntryInProgress = false;
+      guestButtons.forEach((button) => { button.disabled = false; });
     }
-    renderAccountControls();
-    setAuthenticatedView(true);
-    el.input.focus();
   }
   function closeAccountModal() {
     hideAnimatedPanel(el.accountModal);
@@ -480,7 +503,7 @@ ${SCIENCE_TUTOR_RULE}`
       ? "Đăng nhập OAuth và xác minh email chưa được cấu hình. Bạn có thể tiếp tục với tư cách khách."
       : "OAuth sign-in and email verification are not configured. You can continue as a guest.");
   }
-  function runAccountSync(character) {
+  function runAccountSync(character, statusText = getSyncDialogue(character.id)) {
     if (syncProgressFrame) cancelAnimationFrame(syncProgressFrame);
     if (syncTypewriterTimer) clearInterval(syncTypewriterTimer);
     el.accountSyncScreen.style.setProperty("--character-color", character.color);
@@ -492,7 +515,7 @@ ${SCIENCE_TUTOR_RULE}`
     el.syncAvatar.append(portrait);
     setTextContent(el.syncCharacterName, character.name);
     setTextContent(el.syncQuote, "");
-    setTextContent(el.syncStatus, getSyncDialogue(character.id));
+    setTextContent(el.syncStatus, statusText);
     const quote = SYNC_GREETING_TEXT;
     let typed = 0;
     syncTypewriterTimer = window.setInterval(() => {
@@ -593,6 +616,7 @@ ${SCIENCE_TUTOR_RULE}`
     setText("#notesButton span:last-child", get("notes"));
     setText("#memoryButton span:last-child", get("memory"));
     setText("#openSettingsButton span:last-child", get("settings"));
+    setText("#returnToIntroButton", activeLocale === "vi" ? "Về phần mở đầu" : "Back to intro");
     setText("#historyLabel", get("recent"));
     el.search.placeholder = get("searchPlaceholder");
     el.input.placeholder = get("composer");
@@ -611,6 +635,14 @@ ${SCIENCE_TUTOR_RULE}`
     setText("#runCanvasButton", get("run"));
     setText("#adminAvatarHeading", get("avatarTitle"));
     setText("#adminAiHeading", activeLocale === "vi" ? "Cấu hình AI" : "AI configuration");
+    setText("#geminiServerHelp", activeLocale === "vi"
+      ? "Gemini được gọi qua máy chủ Node.js. Hãy cấu hình GEMINI_API_KEY trong tệp .env; khóa không nằm trong trình duyệt."
+      : "Gemini runs through the Node.js server. Set GEMINI_API_KEY in .env; the key never reaches the browser.");
+    webSearchButtons.forEach((button) => {
+      button.setAttribute("aria-label", activeLocale === "vi" ? "Tìm kiếm trên web" : "Search the web");
+      const label = button.querySelector("span");
+      if (label) label.textContent = activeLocale === "vi" ? "Web" : "Web";
+    });
     setText("#appearanceHeading", activeLocale === "vi" ? "Giao diện chat" : "Chat appearance");
     setText('label[for="themeMode"]', activeLocale === "vi" ? "Chủ đề" : "Theme");
     setText("#themeModeDark", activeLocale === "vi" ? "Tối (mặc định)" : "Dark (default)");
@@ -701,6 +733,12 @@ ${SCIENCE_TUTOR_RULE}`
     return `${endpoint}/api/chat`;
   }
   function stopCurrentVoice() {
+    if (activeVoiceAudio) {
+      activeVoiceAudio.pause();
+      activeVoiceAudio.currentTime = 0;
+      activeVoiceAudio = null;
+      activeVoiceCharacterId = "";
+    }
   }
   function playCharacterLectureVoice() {
     return Promise.resolve(null);
@@ -1007,20 +1045,24 @@ ${SCIENCE_TUTOR_RULE}`
     }
   }
   function initializeLoginBanner() {
-    el.loginBanner.onerror = () => {
-      if (el.loginBanner.dataset.fallback === "true") return;
-      el.loginBanner.dataset.fallback = "true";
-      const character = characters[Math.floor(Math.random() * characters.length)];
+    const changeAvatar = () => {
+      const currentId = el.loginBanner.dataset.characterId;
+      const candidates = characters.filter((character) => character.id !== currentId);
+      const character = candidates[Math.floor(Math.random() * candidates.length)] || characters[0];
+      el.loginBanner.classList.remove("is-changing");
+      void el.loginBanner.offsetWidth;
+      el.loginBanner.dataset.characterId = character.id;
       el.loginBanner.src = DEFAULT_AVATARS[character.id];
+      el.loginBanner.alt = character.name;
+      el.loginBanner.classList.add("is-changing");
     };
-    const saved = avatarImages.get("login-banner");
-    if (saved) {
-      el.loginBanner.dataset.fallback = "false";
-      el.loginBanner.src = getAvatarUrl("login-banner", saved);
-      return;
-    }
-    el.loginBanner.dataset.fallback = "false";
-    el.loginBanner.src = "avatars/login-banner.jpg";
+    el.loginBanner.onerror = () => {
+      const fallback = characters.find((character) => character.id !== el.loginBanner.dataset.characterId) || characters[0];
+      el.loginBanner.dataset.characterId = fallback.id;
+      el.loginBanner.src = DEFAULT_AVATARS[fallback.id];
+    };
+    changeAvatar();
+    window.setInterval(changeAvatar, 10000);
   }
   async function saveLoginBanner(file) {
     if (!file) return;
@@ -1775,12 +1817,20 @@ ${SCIENCE_TUTOR_RULE}`
     let bubbleText = null;
     let pendingText = "";
     let renderFrame = 0;
+    let renderTimer = 0;
     const renderUpdate = () => {
       renderFrame = 0;
       if (!bubbleText || !bubbleText.parentNode.isConnected) return;
       bubbleText.appendData(pendingText);
       pendingText = "";
       scrollBottom();
+    };
+    const scheduleRenderUpdate = () => {
+      if (renderFrame || renderTimer) return;
+      renderTimer = window.setTimeout(() => {
+        renderTimer = 0;
+        renderFrame = requestAnimationFrame(renderUpdate);
+      }, STREAM_UPDATE_INTERVAL);
     };
     const render = (text) => {
       const activeChat = getChat();
@@ -1801,10 +1851,12 @@ ${SCIENCE_TUTOR_RULE}`
         el.messages.append(row);
       }
       pendingText += text;
-      if (!renderFrame) renderFrame = requestAnimationFrame(renderUpdate);
+      scheduleRenderUpdate();
     };
     render.finish = (text, index, prompt) => {
+      if (renderTimer) window.clearTimeout(renderTimer);
       if (renderFrame) cancelAnimationFrame(renderFrame);
+      renderTimer = 0;
       renderFrame = 0;
       pendingText = "";
       const activeChat = getChat();
@@ -1831,7 +1883,7 @@ ${SCIENCE_TUTOR_RULE}`
     const message = error && error.message ? error.message : "";
     if (settings.aiProvider !== "gemini" &&
         (error instanceof TypeError || /failed to fetch|network error|connection refused/i.test(message))) {
-      return `Không thể kết nối Ollama tại ${getOllamaChatUrl()}. Hãy khởi động Ollama hoặc chọn Gemini Cloud và nhập API key trong Cài đặt.`;
+      return `Không thể kết nối Ollama tại ${getOllamaChatUrl()}. Hãy khởi động Ollama hoặc chọn Gemini Cloud (máy chủ).`;
     }
     return message || (settings.aiProvider === "gemini"
       ? "Không thể kết nối Gemini."
@@ -1920,27 +1972,22 @@ ${SCIENCE_TUTOR_RULE}`
       }
       return { role: message.role === "assistant" ? "model" : "user", parts };
     });
-    return requestGemini(getChatSystemPrompt(chat), contents, signal, onToken);
+    return requestGemini(getChatSystemPrompt(chat), contents, signal, onToken, webSearchEnabled);
   }
-  function isGeminiQuotaError(error) {
-    return Boolean(error && (error.status === 429 || error.code === "RESOURCE_EXHAUSTED"
-      || /RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(error.message || "")));
-  }
-  async function requestGeminiWithKey(apiKey, systemPrompt, contents, signal, onToken) {
-    const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_CHAT_MODEL}:streamGenerateContent`);
-    url.searchParams.set("alt", "sse");
-    url.searchParams.set("key", apiKey);
+  async function requestGeminiThroughServer(systemPrompt, contents, signal, onToken, enableWebSearch = false) {
+    if (window.location.protocol === "file:") {
+      throw new Error("Hãy chạy npm start và mở http://127.0.0.1:3000 để dùng Gemini.");
+    }
+    const url = "/api/chat";
     let response;
     try {
-      response = await fetch(url.toString(), {
+      response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents,
-          generationConfig: {
-            thinkingConfig: { thinkingLevel: "low" }
-          }
+          enableWebSearch
         }),
         signal
       });
@@ -1953,8 +2000,8 @@ ${SCIENCE_TUTOR_RULE}`
       try { payload = await response.json(); }
       catch (error) { payload = null; }
       const detail = payload && payload.error ? payload.error : {};
-      const message = typeof detail.message === "string"
-        ? detail.message : `Gemini trả về lỗi HTTP ${response.status}.`;
+      const message = typeof detail === "string" ? detail
+        : typeof detail.message === "string" ? detail.message : `Gemini trả về lỗi HTTP ${response.status}.`;
       const requestError = new Error(message);
       requestError.status = response.status;
       requestError.code = typeof detail.status === "string" ? detail.status : "";
@@ -1968,6 +2015,7 @@ ${SCIENCE_TUTOR_RULE}`
     let buffer = "";
     let eventData = [];
     let answer = "";
+    const sources = new Set();
     const processEvent = () => {
       if (!eventData.length) return;
       const raw = eventData.join("\n");
@@ -1977,19 +2025,24 @@ ${SCIENCE_TUTOR_RULE}`
       try { payload = JSON.parse(raw); }
       catch (error) { throw new Error("Gemini trả về dữ liệu streaming không hợp lệ."); }
       if (payload.error) {
-        const requestError = new Error(payload.error.message || "Gemini trả về lỗi khi streaming.");
+        const requestError = new Error(typeof payload.error === "string"
+          ? payload.error : payload.error.message || "Gemini trả về lỗi khi streaming.");
         requestError.status = payload.error.code || 0;
         requestError.code = payload.error.status || "";
         throw requestError;
       }
-      const parts = payload.candidates && payload.candidates[0]
-        && payload.candidates[0].content && payload.candidates[0].content.parts;
-      if (!Array.isArray(parts)) return;
-      parts.forEach((part) => {
-        if (typeof part.text === "string") {
-          answer += part.text;
-          if (typeof onToken === "function") onToken(part.text);
-        }
+      const candidate = payload.candidates && payload.candidates[0];
+      const parts = candidate && candidate.content && candidate.content.parts;
+      if (Array.isArray(parts)) parts.forEach((part) => {
+        if (typeof part.text !== "string") return;
+        answer += part.text;
+        if (typeof onToken === "function") onToken(part.text);
+      });
+      const groundingChunks = candidate && candidate.groundingMetadata
+        && candidate.groundingMetadata.groundingChunks;
+      if (Array.isArray(groundingChunks)) groundingChunks.forEach((chunk) => {
+        const uri = chunk && chunk.web && chunk.web.uri;
+        if (typeof uri === "string" && /^https?:\/\//i.test(uri)) sources.add(uri);
       });
     };
     const processLine = (line) => {
@@ -2007,32 +2060,15 @@ ${SCIENCE_TUTOR_RULE}`
     if (buffer) processLine(buffer.replace(/\r$/, ""));
     processEvent();
     if (!answer.trim()) throw new Error("Gemini không trả về nội dung.");
+    if (sources.size) {
+      const citationText = `\n\n**Nguồn tham khảo**\n${Array.from(sources).slice(0, 5).map((url) => `- ${url}`).join("\n")}`;
+      answer += citationText;
+      if (typeof onToken === "function") onToken(citationText);
+    }
     return answer.trim();
   }
-  async function requestGemini(systemPrompt, contents, signal, onToken) {
-    const keys = [settings.geminiApiKey1, settings.geminiApiKey2]
-      .map((key) => typeof key === "string" ? key.trim() : "");
-    const candidates = keys.map((key, index) => ({ key, index }))
-      .filter((entry, index, list) => entry.key && list.findIndex((item) => item.key === entry.key) === index);
-    if (!candidates.length) {
-      throw new Error("Chưa nhập API key Gemini. Hãy thêm Key 1 hoặc Key 2 trong Cài đặt.");
-    }
-    for (let index = 0; index < candidates.length; index += 1) {
-      let receivedText = false;
-      try {
-        return await requestGeminiWithKey(candidates[index].key, systemPrompt, contents, signal, (text) => {
-          receivedText = Boolean(text);
-          if (typeof onToken === "function") onToken(text);
-        });
-      } catch (error) {
-        if (error && error.name === "AbortError") throw error;
-        if (!isGeminiQuotaError(error)) throw error;
-        if (receivedText || index === candidates.length - 1) {
-          throw new Error(`Gemini đã hết quota${candidates[index].index === 0 && !keys[1] ? " và chưa có Key 2 dự phòng" : ""}. Kiểm tra quota hoặc nhập thêm API key trong Cài đặt.`);
-        }
-      }
-    }
-    throw new Error("Không thể hoàn tất yêu cầu Gemini.");
+  async function requestGemini(systemPrompt, contents, signal, onToken, enableWebSearch = false) {
+    return requestGeminiThroughServer(systemPrompt, contents, signal, onToken, enableWebSearch);
   }
   async function requestOllama(chat, signal, onToken) {
     const recent = chat.messages.slice(-MAX_CONTEXT_MESSAGES).map((message) => ({
@@ -3220,20 +3256,11 @@ ${SCIENCE_TUTOR_RULE}`
   function openSettings() {
     el.model.value = settings.model;
     el.aiProvider.value = settings.aiProvider;
-    el.geminiApiKey1.value = settings.geminiApiKey1;
-    el.geminiApiKey2.value = settings.geminiApiKey2;
     el.themeMode.value = appearance.mode;
     el.themeAccentAuto.checked = !appearance.accentColor;
     el.themeAccentColor.value = appearance.accentColor || getCharacter().color;
     el.themeAccentColor.disabled = el.themeAccentAuto.checked;
     renderChatBackgroundControls();
-    [el.geminiApiKey1, el.geminiApiKey2].forEach((input) => { input.type = "password"; });
-    document.querySelectorAll("[data-toggle-password]").forEach((button) => {
-      button.setAttribute("aria-pressed", "false");
-      button.textContent = "👁";
-      button.setAttribute("aria-label", button.dataset.togglePassword === "geminiApiKey2"
-        ? "Hiện khóa API dự phòng" : "Hiện khóa API");
-    });
     updateProviderSettingsVisibility();
     el.settingsStatus.textContent = "";
     el.backupStatus.textContent = "";
@@ -3246,6 +3273,7 @@ ${SCIENCE_TUTOR_RULE}`
     const useGemini = el.aiProvider.value === "gemini";
     el.geminiSettings.hidden = !useGemini;
     el.ollamaSettings.hidden = useGemini;
+    webSearchButtons.forEach((button) => { button.disabled = !useGemini; });
   }
   function setAdminState() {
     el.adminPanel.hidden = true;
@@ -3409,9 +3437,7 @@ ${SCIENCE_TUTOR_RULE}`
       settings = {
         ...settings,
         ...(aiProvider === "ollama" ? { model } : {}),
-        aiProvider,
-        geminiApiKey1: el.geminiApiKey1.value.trim(),
-        geminiApiKey2: el.geminiApiKey2.value.trim()
+        aiProvider
       };
       if (!persistSettings()) { settings = previousSettings; return; }
     }
@@ -3496,128 +3522,14 @@ ${SCIENCE_TUTOR_RULE}`
   });
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".character-menu-wrap")) { hideAnimatedPanel(el.dropdown); el.trigger.setAttribute("aria-expanded", "false"); }
-    if (!event.target.closest(".account-menu-wrap")) {
-      hideAnimatedPanel(el.accountMenu);
-      el.accountTrigger.setAttribute("aria-expanded", "false");
-    }
-  });
-  el.accountTrigger.addEventListener("click", () => {
-    if (!(userAccount && userAccount.isLoggedIn) && !guestSession) { openAccountModal(); return; }
-    if (el.accountMenu.hidden) {
-      showAnimatedPanel(el.accountMenu);
-      el.accountTrigger.setAttribute("aria-expanded", "true");
-    } else {
-      hideAnimatedPanel(el.accountMenu);
-      el.accountTrigger.setAttribute("aria-expanded", "false");
-    }
-  });
-  document.querySelectorAll(".provider-button").forEach((button) => {
-    button.addEventListener("click", () => openAccountOnboarding(button.dataset.provider));
-  });
-  document.querySelectorAll(".login-provider").forEach((button) => {
-    button.addEventListener("click", () => {
-      document.querySelectorAll(".login-provider").forEach((item) => item.classList.toggle("selected", item === button));
-      selectedProvider = button.dataset.provider;
-      el.loginNameInput.focus();
-    });
-  });
-  el.loginForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const submit = $("#loginSubmitButton");
-    const displayName = el.loginNameInput.value.trim();
-    if (!displayName || submit.disabled) return;
-    selectedProvider = selectedProvider || "local";
-    submit.disabled = true;
-    el.loginError.hidden = true;
-    try { await finishAccountSignup(displayName); }
-    catch (error) {
-      console.error("Không thể tạo hồ sơ:", error);
-      setTextContent(el.loginError, error.message || getAccountCopy().storageFailed);
-      el.loginError.hidden = false;
-    } finally { submit.disabled = false; }
-  });
-  $("#accountOnboardingStep").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const submit = $("#completeAccountButton");
-    if (!el.accountNameInput.value.trim() || submit.disabled) return;
-    submit.disabled = true;
-    try { await finishAccountSignup(el.accountNameInput.value); }
-    catch (error) { setTextContent(el.accountProviderHelp, error.message || getAccountCopy().storageFailed); }
-    finally { submit.disabled = false; }
-  });
-  $("#accountBackButton").addEventListener("click", () => {
-    selectedProvider = "";
-    el.accountOnboardingStep.hidden = true;
-    el.accountLoginStep.hidden = false;
-  });
-  $("#closeAccountButton").addEventListener("click", closeAccountModal);
-  el.accountModal.addEventListener("click", (event) => {
-    if (event.target === el.accountModal) closeAccountModal();
-  });
-  $("#changeProfileAvatarButton").addEventListener("click", () => {
-    hideAnimatedPanel(el.accountMenu);
-    el.accountTrigger.setAttribute("aria-expanded", "false");
-    el.sidebarAvatarInput.click();
-  });
-  $("#guestSignInButton").addEventListener("click", () => {
-    hideAnimatedPanel(el.accountMenu);
-    el.accountTrigger.setAttribute("aria-expanded", "false");
-    openAccountModal("signIn");
-  });
-  $("#guestSignUpButton").addEventListener("click", () => {
-    hideAnimatedPanel(el.accountMenu);
-    el.accountTrigger.setAttribute("aria-expanded", "false");
-    openAccountModal("signUp");
-  });
-  $("#renameAccountButton").addEventListener("click", () => {
-    hideAnimatedPanel(el.accountMenu);
-    el.accountTrigger.setAttribute("aria-expanded", "false");
-    el.profileNameInput.value = userAccount ? userAccount.displayName : "";
-    showAnimatedPanel(el.profileNameModal);
-    el.profileNameInput.focus();
-  });
-  $("#profileNameForm").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const displayName = el.profileNameInput.value.trim();
-    if (!displayName || !userAccount || !userAccount.isLoggedIn) return;
-    try {
-      await persistUserAccount({ ...userAccount, displayName });
-      renderAccountControls();
-      hideAnimatedPanel(el.profileNameModal);
-      el.accountTrigger.focus();
-    } catch (error) {
-      showNotice(error.message || getAccountCopy().storageFailed, true);
-    }
-  });
-  $("#closeProfileNameButton").addEventListener("click", () => hideAnimatedPanel(el.profileNameModal));
-  $("#cancelProfileNameButton").addEventListener("click", () => hideAnimatedPanel(el.profileNameModal));
-  el.profileNameModal.addEventListener("click", (event) => {
-    if (event.target === el.profileNameModal) hideAnimatedPanel(el.profileNameModal);
-  });
-  $("#logoutButton").addEventListener("click", async () => {
-    hideAnimatedPanel(el.accountMenu);
-    try {
-      await persistUserAccount({ isLoggedIn: false });
-      stopCurrentVoice();
-      renderAccountControls();
-      setAuthenticatedView(false);
-      el.loginNameInput.focus();
-    } catch (error) {
-      showNotice(error.message || getAccountCopy().storageFailed, true);
-    }
   });
   $("#attachButton").addEventListener("click", () => el.imageInput.click());
   $("#attachButtonClone").addEventListener("click", () => el.imageInput.click());
   el.imageInput.addEventListener("change", () => setAttachment(el.imageInput.files[0]));
-  el.sidebarAvatarInput.addEventListener("change", () => {
-    saveAvatarFile(el.sidebarAvatarInput.files[0], "user-profile");
-    el.sidebarAvatarInput.value = "";
-  });
-  $("#changeLoginBannerButton").addEventListener("click", () => el.loginBannerInput.click());
-  el.loginBannerInput.addEventListener("change", async () => {
-    try { await saveLoginBanner(el.loginBannerInput.files[0]); }
-    finally { el.loginBannerInput.value = ""; }
-  });
+  webSearchButtons.forEach((button) => button.addEventListener("click", () => {
+    webSearchEnabled = !webSearchEnabled;
+    webSearchButtons.forEach((toggle) => toggle.setAttribute("aria-pressed", String(webSearchEnabled)));
+  }));
   [el.stopButton, el.stopButtonClone].forEach((button) => button.addEventListener("click", () => {
     if (abortController) abortController.abort();
   }));
@@ -3630,11 +3542,74 @@ ${SCIENCE_TUTOR_RULE}`
   bindForm(el.formClone, el.inputClone);
   $("#openSettingsButton").addEventListener("click", () => openSettings());
   $("#guestLoginButton").addEventListener("click", enterGuestMode);
-  $("#continueAsGuestButton").addEventListener("click", () => {
-    hideAnimatedPanel(el.accountModal);
-    enterGuestMode();
+  document.querySelectorAll(".intro-character").forEach((button) => {
+    button.addEventListener("click", () => {
+      const id = button.dataset.character;
+      selectCharacter(id);
+      document.querySelectorAll(".intro-character").forEach((item) => {
+        const selected = item === button;
+        item.classList.toggle("selected", selected);
+        item.setAttribute("aria-pressed", String(selected));
+      });
+      const character = getCharacter(id);
+      setTextContent($("#introSelectedCharacter"), character.name);
+      el.loginBanner.src = DEFAULT_AVATARS[id];
+      el.loginBanner.alt = character.name;
+      el.loginBanner.dataset.characterId = id;
+    });
   });
+  el.accountTrigger.addEventListener("click", () => {
+    if (el.accountMenu.hidden) {
+      showAnimatedPanel(el.accountMenu);
+      el.accountTrigger.setAttribute("aria-expanded", "true");
+    } else {
+      hideAnimatedPanel(el.accountMenu);
+      el.accountTrigger.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".account-menu-wrap")) {
+      hideAnimatedPanel(el.accountMenu);
+      el.accountTrigger.setAttribute("aria-expanded", "false");
+    }
+  });
+  $("#changeProfileAvatarButton").addEventListener("click", () => {
+    hideAnimatedPanel(el.accountMenu);
+    el.accountTrigger.setAttribute("aria-expanded", "false");
+    el.sidebarAvatarInput.click();
+  });
+  el.sidebarAvatarInput.addEventListener("change", () => {
+    saveAvatarFile(el.sidebarAvatarInput.files[0], "user-profile");
+    el.sidebarAvatarInput.value = "";
+  });
+  $("#renameAccountButton").addEventListener("click", () => {
+    hideAnimatedPanel(el.accountMenu);
+    el.accountTrigger.setAttribute("aria-expanded", "false");
+    el.profileNameInput.value = userAccount ? userAccount.displayName : "";
+    showAnimatedPanel(el.profileNameModal);
+    el.profileNameInput.focus();
+  });
+  $("#profileNameForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const displayName = el.profileNameInput.value.trim();
+    if (!displayName) return;
+    try {
+      await persistUserAccount({ ...(userAccount || {}), displayName, isLoggedIn: false });
+      renderAccountControls();
+      hideAnimatedPanel(el.profileNameModal);
+    } catch (error) {
+      showNotice(error.message || "Không thể lưu tên hiển thị.", true);
+    }
+  });
+  $("#closeProfileNameButton").addEventListener("click", () => hideAnimatedPanel(el.profileNameModal));
+  $("#cancelProfileNameButton").addEventListener("click", () => hideAnimatedPanel(el.profileNameModal));
   $("#closeSettingsButton").addEventListener("click", () => hideAnimatedPanel(el.settings));
+  $("#returnToIntroButton").addEventListener("click", () => {
+    hideAnimatedPanel(el.settings);
+    newChat();
+    guestSession = false;
+    setAuthenticatedView(false);
+  });
   $("#saveSettingsButton").addEventListener("click", saveSettings);
   el.themeAccentAuto.addEventListener("change", () => {
     el.themeAccentColor.disabled = el.themeAccentAuto.checked;
@@ -3655,17 +3630,6 @@ ${SCIENCE_TUTOR_RULE}`
     showNotice(el.chatBackgroundStatus.textContent, true);
   });
   el.aiProvider.addEventListener("change", updateProviderSettingsVisibility);
-  document.querySelectorAll("[data-toggle-password]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const input = document.getElementById(button.dataset.togglePassword);
-      const show = input.type === "password";
-      input.type = show ? "text" : "password";
-      button.setAttribute("aria-pressed", String(show));
-      button.setAttribute("aria-label", show
-        ? (input.id === "geminiApiKey2" ? "Ẩn khóa API dự phòng" : "Ẩn khóa API")
-        : (input.id === "geminiApiKey2" ? "Hiện khóa API dự phòng" : "Hiện khóa API"));
-    });
-  });
   $("#exportAvatarsButton").addEventListener("click", async () => {
     try { await exportAvatarBackup(); }
     catch (error) {
@@ -3702,14 +3666,15 @@ ${SCIENCE_TUTOR_RULE}`
     if (event.key === "Escape") {
       [el.settings, el.notes, el.memory, el.studyModal, el.dropdown].forEach(hideAnimatedPanel);
       el.trigger.setAttribute("aria-expanded", "false");
-      [el.accountModal, el.profileNameModal, el.canvas, el.accountMenu].forEach(hideAnimatedPanel);
-      el.accountTrigger.setAttribute("aria-expanded", "false");
+      [el.canvas].forEach(hideAnimatedPanel);
       hideSidebar();
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); newChat(); }
   });
 
   async function initializeApp() {
+    el.aiProvider.value = settings.aiProvider;
+    updateProviderSettingsVisibility();
     try {
       await initializeAvatarStorage();
     } catch (error) {
@@ -3729,9 +3694,7 @@ ${SCIENCE_TUTOR_RULE}`
     initializeLoginBanner();
     renderAvatarUploads();
     renderHistory();
-    const last = chats.sort((a, b) => b.updatedAt - a.updatedAt)[0];
-    if (last) openChat(last.id);
-    setAuthenticatedView(Boolean((userAccount && userAccount.isLoggedIn) || guestSession));
+    setAuthenticatedView(false);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initializeApp, { once: true });
   else initializeApp();
