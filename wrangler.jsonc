@@ -3,6 +3,9 @@
   "name": "kessoku-ai-study",
   "main": "worker.mjs",
   "compatibility_date": "2026-11-28",
+  "build": {
+    "command": "npm run worker:build"
+  },
   "vars": {
     "GEMINI_MODEL": "gemini-3.5-flash-lite"
   },

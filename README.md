@@ -17,6 +17,7 @@ Voice input and read-aloud are not included. Account login, cloud sync, document
 ## Deploy to Cloudflare Workers
 
 The Worker serves only the generated `worker-assets/` frontend files and handles `/api/*`; it never deploys `.env` or `.dev.vars`.
+Wrangler runs `npm run worker:build` automatically before local development or deployment, so the generated asset directory does not need to be committed.
 
 1. Run `npm install` and `npx wrangler login`.
 2. For local Worker development, copy `.dev.vars.example` to `.dev.vars` and add `GEMINI_API_KEY` and `ADMIN_PASSWORD` there. `.dev.vars` is ignored by Git; Wrangler loads it instead of `.env` when both files exist.

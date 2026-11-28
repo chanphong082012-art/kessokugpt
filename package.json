@@ -9,8 +9,8 @@
     "start": "node server.js",
     "test:worker": "node --test worker.test.mjs",
     "worker:build": "node build-worker-assets.js",
-    "worker:dev": "npm run worker:build && npx --yes wrangler@4 dev",
-    "worker:deploy": "npm run worker:build && npx --yes wrangler@4 deploy"
+    "worker:dev": "npx --yes wrangler@4 dev",
+    "worker:deploy": "npx --yes wrangler@4 deploy"
   },
   "dependencies": {
     "dotenv": "^16.4.7",
