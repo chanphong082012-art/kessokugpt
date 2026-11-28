@@ -160,7 +160,24 @@
           <p class="save-status chat-background-status" id="chatBackgroundStatus" role="status"></p>
         </section>
 
+        <section class="admin-access" aria-labelledby="adminAccessHeading">
+          <h3 id="adminAccessHeading">Quản trị viên</h3>
+          <form id="adminUnlockForm">
+            <label class="field-label" for="adminPasswordInput">Mật khẩu quản trị</label>
+            <input class="text-field" id="adminPasswordInput" type="password" maxlength="256" autocomplete="current-password" required>
+            <div class="admin-access-actions">
+              <span class="save-status" id="adminAccessStatus" role="status" aria-live="polite"></span>
+              <button class="button-secondary" id="unlockAdminButton" type="submit">Mở quản trị</button>
+            </div>
+          </form>
+        </section>
+
         <section class="admin-panel" id="adminPanel" hidden>
+          <section class="admin-key-status">
+            <h3 id="adminApiKeyHeading">API key dùng chung</h3>
+            <p class="save-status" id="adminApiKeyStatus" role="status" aria-live="polite"></p>
+            <p class="field-help">Khóa được giữ ở máy chủ và dùng cho các cuộc trò chuyện; giá trị khóa không được gửi về trình duyệt.</p>
+          </section>
           <h3 id="adminAvatarHeading">Ảnh đại diện nhân vật</h3>
           <p class="field-help">Ảnh được lưu trên thiết bị này.</p>
           <div class="avatar-upload-list" id="avatarUploadList"></div>

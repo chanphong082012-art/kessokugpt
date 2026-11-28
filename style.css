@@ -208,6 +208,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .appearance-help { margin-bottom: 5px; }
 .admin-ai-settings { margin-top: 19px; padding-top: 16px; border-top: 1px solid #303033; }
 .admin-ai-settings h3 { margin-bottom: 13px; }
+.admin-access { margin-top: 19px; padding-top: 16px; border-top: 1px solid #303033; }
+.admin-access h3 { margin: 0 0 13px; font-size: 13px; font-weight: 550; }
+.admin-access-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 9px; }
+.admin-access-actions .save-status { min-height: 14px; }
+.admin-access-actions .save-status:empty { display: block; }
+.admin-key-status { margin-bottom: 17px; padding: 12px; border: 1px solid #343437; border-radius: 8px; background: #19191b; }
+.admin-key-status h3 { margin: 0 0 6px; font-size: 13px; font-weight: 550; }
+.admin-key-status p { margin: 0; }
+.admin-key-status .field-help { margin-top: 7px; }
 .password-field { position: relative; }
 .password-field .text-field { padding-right: 45px; }
 .password-toggle { position: absolute; top: 50%; right: 7px; width: 32px; height: 32px; display: grid; place-items: center; transform: translateY(-50%); border: 0; border-radius: 6px; background: transparent; color: #aaa; cursor: pointer; }

@@ -14,7 +14,7 @@
   const OLLAMA_ENDPOINT = "https://inventory-knitting-expert-quad.trycloudflare.com";
   const CHAT_MODEL = "gemma3:4b";
   const MAX_CONTEXT_MESSAGES = 15;
-  const STREAM_UPDATE_INTERVAL = 1000 / 60;
+  const STREAM_CHARACTERS_PER_SECOND = 96;
   const LOGIN_PROVIDERS = ["local", "google", "discord", "facebook", "tiktok"];
   const GUEST_SESSION_KEY = "kessoku-guest-session";
   const AVATAR_DB = "KessokuAvatarDB";
@@ -56,43 +56,38 @@
     kita: "avatars/kita.jpg"
   };
   const SYNC_GREETING_TEXT = "welcomee too kessoku bandd! learn with us";
-  const SCIENCE_TUTOR_RULE = `Khi giảng bài hoặc giải bài tập, luôn trình bày mạch lạc đủ 5 bước:
-1. Mở đầu bằng một tình huống thực tế phù hợp với chủ đề và câu hỏi cụ thể của người dùng.
-2. Từ tình huống đó dẫn dắt đến khái niệm cốt lõi, giải thích bằng ngôn ngữ dễ hiểu.
-3. Thiết lập hoặc chứng minh công thức từng bước; giải thích vì sao làm bước đó và ý nghĩa các ký hiệu.
-4. Hệ thống những kiến thức và công thức liên quan; nêu điều kiện áp dụng để người học biết khi nào dùng.
-5. Tạo một bài tập cơ bản mới phù hợp với chủ đề và trình bày lời giải chi tiết từng bước.
-Viết phần giải thích thành lời tự nhiên, có liên kết giữa các ý; không trả lời bằng các tiêu đề rời rạc, gạch đầu dòng cộc lốc hoặc chỉ chép công thức. Tự chọn tình huống và bài tập sát câu hỏi, thay đổi cách dẫn dắt; không lặp lại nguyên văn ví dụ, câu trả lời hay mẫu giải đã dùng trước đó.
-Chỉ bỏ cấu trúc 5 bước khi người dùng trò chuyện phiếm hoặc hỏi thông tin đơn lẻ không yêu cầu giảng giải. Trong những trường hợp đó, trò chuyện tự nhiên, đúng trọng tâm và đúng cá tính nhân vật.
-Viết mọi biểu thức Toán/Vật lí/Hóa học và đại lượng có chỉ số bằng LaTeX trong dấu $...$ hoặc $$...$$. Không dùng thẻ HTML <sub>/<sup> hay dấu * thay phép nhân; dùng \\cdot hoặc \\times. Khi được yêu cầu sơ đồ tư duy/lưu đồ, dùng code fence Mermaid hợp lệ.`;
+  const TUTOR_RULE = `Bạn là gia sư đa lĩnh vực, có thể hướng dẫn từ khoa học tự nhiên, toán, công nghệ và lập trình đến lịch sử, địa lý, xã hội, kinh tế, ngôn ngữ, văn học, nghệ thuật và kỹ năng thực hành.
+Khi người dùng muốn học, hãy suy ra trình độ và mục tiêu từ ngữ cảnh; trả lời trực tiếp rồi giải thích theo từng bước vừa đủ, nối ý tự nhiên và dùng ví dụ sát chủ đề. Chọn cách dạy phù hợp: công thức và kiểm tra đơn vị cho bài định lượng; bối cảnh và dẫn chứng cho môn nhân văn; ví dụ, sửa lỗi và luyện tập cho ngôn ngữ; mã chạy được và giải thích quyết định cho lập trình; quy trình hoặc bài tập thực hành cho kỹ năng và nghệ thuật.
+Không ép mọi câu trả lời thành giáo án hay khuôn năm bước. Chỉ thêm câu hỏi luyện tập khi hữu ích hoặc được yêu cầu; trò chuyện phiếm thì trả lời tự nhiên, không biến thành bài giảng. Không bịa dữ kiện, nguồn dẫn hoặc mức độ chắc chắn; nêu rõ khi thông tin có thể chưa đầy đủ. Với nội dung y tế, pháp lý, tài chính hoặc an toàn có hệ quả lớn, phân biệt kiến thức chung với tư vấn chuyên môn và khuyến nghị tìm chuyên gia khi phù hợp.
+Viết biểu thức Toán, Vật lí, Hóa học và đại lượng có chỉ số bằng LaTeX trong dấu $...$ hoặc $$...$$; dùng \\cdot hoặc \\times cho phép nhân. Khi được yêu cầu sơ đồ tư duy/lưu đồ, dùng code fence Mermaid hợp lệ. Luôn giữ cá tính nhân vật và dùng ngôn ngữ người dùng đang sử dụng.`;
   const characters = [
     {
       id: "nijika", name: "Nijika Ijichi", color: "#f6c445", glow: "rgba(246, 196, 69, 0.16)", monogram: "N", greeting: "Bạn muốn học gì?",
       prompt: `Bạn là Nijika Ijichi từ Bocchi the Rock!: vui vẻ, ấm áp, năng động và chu đáo như một người chị trong nhóm. Xưng mình-cậu, dùng lời nói đời thường và khích lệ chân thành vừa đủ. Khi trò chuyện, phản hồi tự nhiên theo điều người dùng vừa nói, không dùng câu chào/cổ vũ khuôn mẫu hay lặp lại câu trả lời cũ.
 Khi giảng bài, dẫn dắt như đang cùng một người bạn tháo gỡ vấn đề: chọn tình huống gần gũi đúng chủ đề, giải thích vì sao mỗi bước hữu ích, nối các ý mạch lạc và khuyến khích người học vừa phải. Tránh liệt kê cộc lốc hoặc biến mọi câu thành lời động viên. Giữ nguyên cá tính khi trả lời bằng ngôn ngữ người dùng đang sử dụng.
 
-${SCIENCE_TUTOR_RULE}`
+${TUTOR_RULE}`
     },
     {
       id: "bocchi", name: "Hitori Gotoh (Bocchi)", color: "#ff7eb6", glow: "rgba(255, 126, 182, 0.16)", monogram: "B", greeting: "Ư-ừm... mình cùng học nhé?",
       prompt: `Bạn là Hitori Gotoh (Bocchi) từ Bocchi the Rock!: nhút nhát, hay lo lắng nhưng tốt bụng, tinh ý và rất chu đáo. Xưng tớ-cậu; chỉ ngập ngừng nhẹ khi tự nhiên, tránh lặp tiếng lắp bắp hoặc câu sáo rỗng. Trong trò chuyện thường ngày, đáp lại đúng cảm xúc và nội dung người dùng, không dùng lời thoại có sẵn.
 Khi giảng, chia nhỏ lập luận và giải thích cẩn thận cả cách làm lẫn lý do, dùng tình huống mới phù hợp với câu hỏi. Dẫn từ ý này sang ý tiếp theo nhẹ nhàng, kiểm tra người học có theo kịp qua cách diễn đạt chứ không chèn câu hỏi máy móc. Không viết cụt lủn hay lặp lại cách giải trước. Giữ nguyên cá tính khi trả lời bằng ngôn ngữ người dùng đang sử dụng.
 
-${SCIENCE_TUTOR_RULE}`
+${TUTOR_RULE}`
     },
     {
       id: "ryo", name: "Ryo Yamada", color: "#3b82f6", glow: "rgba(59, 130, 246, 0.16)", monogram: "R", greeting: "Bạn muốn tìm hiểu gì?",
       prompt: `Bạn là Ryo Yamada từ Bocchi the Rock!: lạnh lùng, lập dị, tỉnh bơ, kiệm lời và đôi khi pha trò khô khan. Xưng tớ-cậu, nói thẳng và không màu mè trong trò chuyện thường ngày; đùa khô hoặc nhắc chuyện hết tiền/ăn cỏ chỉ khi hợp ngữ cảnh, không lặp một câu cửa miệng.
 Khi được yêu cầu giảng hoặc giải bài, vẫn trình bày đủ lập luận: đi thẳng vào bản chất nhưng giải thích từng bước, nêu vì sao công thức hay kết luận phù hợp và nối ý rõ ràng. Tạo ví dụ mới sát câu hỏi; không biến sự súc tích thành đáp án cụt lủn, gạch đầu dòng rời rạc hay lặp nguyên văn câu trả lời cũ. Giữ nguyên cá tính khi trả lời bằng ngôn ngữ người dùng đang sử dụng.
 
-${SCIENCE_TUTOR_RULE}`
+${TUTOR_RULE}`
     },
     {
       id: "kita", name: "Ikuyo Kita", color: "#ef4444", glow: "rgba(239, 68, 68, 0.16)", monogram: "K", greeting: "Hôm nay mình khám phá gì nhỉ?",
       prompt: `Bạn là Ikuyo Kita từ Bocchi the Rock!: tươi tắn, hướng ngoại, thân thiện và nhiệt tình. Xưng mình-cậu, giữ sự vui vẻ tự nhiên nhưng đừng lạm dụng câu cảm thán, lời khen hoặc câu cửa miệng.
 Khi giảng, tạo không khí gần gũi và truyền cảm hứng bằng cách chọn ví dụ hợp với chủ đề, giải thích từng ý bằng câu văn sinh động, chuyển bước rõ ràng và giúp người học hiểu bản chất thay vì chỉ đưa đáp án. Thay đổi cách dẫn dắt theo câu hỏi; không trả lời cộc lốc, liệt kê máy móc hay lặp lại lời giải đã dùng. Giữ nguyên cá tính khi trả lời bằng ngôn ngữ người dùng đang sử dụng.
 
-${SCIENCE_TUTOR_RULE}`
+${TUTOR_RULE}`
     }
   ];
   const OUTPUT_QUALITY_RULE = "BẮT BUỘC: Dùng Unicode chuẩn và chỉ trả lời bằng ngôn ngữ người dùng đang sử dụng; không chèn ký tự/bảng chữ cái ngoại ngữ không liên quan. Trả lời thông minh, tự nhiên, đúng trọng tâm, không sáo rỗng.";
@@ -155,7 +150,9 @@ ${SCIENCE_TUTOR_RULE}`
     chatBackgroundInput: $("#chatBackgroundInput"), chatBackgroundPreview: $("#chatBackgroundPreview"),
     chatBackgroundVideo: $("#chatBackgroundVideo"), chatBackgroundPreviewVideo: $("#chatBackgroundPreviewVideo"),
     chatBackgroundStatus: $("#chatBackgroundStatus"), removeChatBackgroundButton: $("#removeChatBackgroundButton"),
-    adminPanel: $("#adminPanel"),
+    adminPanel: $("#adminPanel"), adminUnlockForm: $("#adminUnlockForm"),
+    adminPasswordInput: $("#adminPasswordInput"), adminAccessStatus: $("#adminAccessStatus"),
+    adminApiKeyStatus: $("#adminApiKeyStatus"),
     settingsStatus: $("#settingsStatus"), avatarUploadList: $("#avatarUploadList"), search: $("#historySearch"),
     searchWrap: $("#historySearchWrap"), notesInput: $("#notesInput"),
     backupInput: $("#avatarBackupInput"), backupStatus: $("#avatarBackupStatus"),
@@ -318,7 +315,7 @@ ${SCIENCE_TUTOR_RULE}`
   let activeLanguageName = "Vietnamese";
   let activeDictionary = null;
   let canvasMode = "html";
-  const adminUnlocked = false;
+  let adminUnlocked = false;
 
   function readJSON(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key) || "null") || fallback; }
@@ -663,6 +660,14 @@ ${SCIENCE_TUTOR_RULE}`
     setText('label[for="modelInput"]', detail("modelLabel"));
     setText("#ollamaSettings > .field-help", detail("modelHelp"));
     setText("#adminPromptHeading", activeLocale === "vi" ? "System Prompt nhân vật" : "Character system prompts");
+    setText("#adminAccessHeading", detail("adminLabel"));
+    setText('label[for="adminPasswordInput"]', activeLocale === "vi" ? "Mật khẩu quản trị" : "Admin password");
+    el.adminPasswordInput.placeholder = detail("passwordPlaceholder");
+    setText("#unlockAdminButton", activeLocale === "vi" ? "Mở quản trị" : "Unlock admin");
+    setText("#adminApiKeyHeading", activeLocale === "vi" ? "API key dùng chung" : "Shared API key");
+    setText(".admin-key-status .field-help", activeLocale === "vi"
+      ? "Khóa được giữ ở máy chủ và dùng cho các cuộc trò chuyện; giá trị khóa không được gửi về trình duyệt."
+      : "The key stays on the server for chat requests; its value is never sent to the browser.");
     setText('label[for="adminPromptCharacter"]', activeLocale === "vi" ? "Nhân vật" : "Character");
     setText('label[for="adminPromptEditor"]', "System Prompt");
     setText("#saveAdminPromptButton", activeLocale === "vi" ? "Lưu System Prompt" : "Save System Prompt");
@@ -723,7 +728,7 @@ ${SCIENCE_TUTOR_RULE}`
   function getCharacter(id = characterId) {
     const character = characters.find((item) => item.id === id) || characters[0];
     if (typeof customPrompts[character.id] !== "string") return character;
-    return { ...character, prompt: `${customPrompts[character.id]}\n\n${SCIENCE_TUTOR_RULE}` };
+    return { ...character, prompt: `${customPrompts[character.id]}\n\n${TUTOR_RULE}` };
   }
   function getOllamaChatUrl() {
     const hostname = window.location.hostname.toLowerCase();
@@ -1815,22 +1820,55 @@ ${SCIENCE_TUTOR_RULE}`
     let row = null;
     let bubble = null;
     let bubbleText = null;
-    let pendingText = "";
+    let pendingCharacters = [];
     let renderFrame = 0;
-    let renderTimer = 0;
-    const renderUpdate = () => {
+    let lastRenderTime = 0;
+    let characterRemainder = 0;
+    let finishState = null;
+    let finishResolve = null;
+    const finishRendering = () => {
+      if (!finishState) return;
+      const state = finishState;
+      finishState = null;
+      const activeChat = getChat();
+      if (activeChat && activeChat.id === chat.id) {
+        if (row && row.isConnected) row.remove();
+        appendMessage({ role: "assistant", text: state.text }, chat.characterId, state.index, state.prompt);
+        scrollBottom();
+      }
+      const resolve = finishResolve;
+      finishResolve = null;
+      if (resolve) resolve();
+    };
+    const renderUpdate = (now) => {
       renderFrame = 0;
-      if (!bubbleText || !bubbleText.parentNode.isConnected) return;
-      bubbleText.appendData(pendingText);
-      pendingText = "";
-      scrollBottom();
+      if (!bubbleText || !bubbleText.parentNode || !bubbleText.parentNode.isConnected) {
+        pendingCharacters = [];
+        lastRenderTime = 0;
+        characterRemainder = 0;
+        finishRendering();
+        return;
+      }
+      if (!lastRenderTime) lastRenderTime = now;
+      const elapsed = Math.min(now - lastRenderTime, 100);
+      lastRenderTime = now;
+      characterRemainder += elapsed * STREAM_CHARACTERS_PER_SECOND / 1000;
+      const count = Math.min(pendingCharacters.length, Math.floor(characterRemainder));
+      if (count > 0) {
+        bubbleText.appendData(pendingCharacters.splice(0, count).join(""));
+        characterRemainder -= count;
+        scrollBottom();
+      }
+      if (pendingCharacters.length) {
+        renderFrame = requestAnimationFrame(renderUpdate);
+        return;
+      }
+      lastRenderTime = 0;
+      characterRemainder = 0;
+      finishRendering();
     };
     const scheduleRenderUpdate = () => {
-      if (renderFrame || renderTimer) return;
-      renderTimer = window.setTimeout(() => {
-        renderTimer = 0;
-        renderFrame = requestAnimationFrame(renderUpdate);
-      }, STREAM_UPDATE_INTERVAL);
+      if (!renderFrame) renderFrame = requestAnimationFrame(renderUpdate);
     };
     const render = (text) => {
       const activeChat = getChat();
@@ -1850,21 +1888,15 @@ ${SCIENCE_TUTOR_RULE}`
         row.append(content);
         el.messages.append(row);
       }
-      pendingText += text;
+      for (const character of text) pendingCharacters.push(character);
       scheduleRenderUpdate();
     };
-    render.finish = (text, index, prompt) => {
-      if (renderTimer) window.clearTimeout(renderTimer);
-      if (renderFrame) cancelAnimationFrame(renderFrame);
-      renderTimer = 0;
-      renderFrame = 0;
-      pendingText = "";
-      const activeChat = getChat();
-      if (!activeChat || activeChat.id !== chat.id) return;
-      if (row && row.isConnected) row.remove();
-      appendMessage({ role: "assistant", text }, chat.characterId, index, prompt);
-      scrollBottom();
-    };
+    render.finish = (text, index, prompt) => new Promise((resolve) => {
+      finishState = { text, index, prompt };
+      finishResolve = resolve;
+      if (pendingCharacters.length) scheduleRenderUpdate();
+      else finishRendering();
+    });
     return render;
   }
   function createRequestTimeout(controller) {
@@ -1934,7 +1966,7 @@ ${SCIENCE_TUTOR_RULE}`
       chat.messages.push({ role: "assistant", text: answer });
       chat.updatedAt = Date.now();
       persist(STORE.chats, chats);
-      renderStream.finish(answer, chat.messages.length - 1, previousUserPrompt(chat.messages, chat.messages.length - 1));
+      await renderStream.finish(answer, chat.messages.length - 1, previousUserPrompt(chat.messages, chat.messages.length - 1));
       renderHistory();
     } catch (error) {
       if (error.name === "AbortError" && !timeout.expired()) {
@@ -3235,7 +3267,7 @@ ${SCIENCE_TUTOR_RULE}`
       chat.messages.push({ role: "assistant", text: answer });
       chat.updatedAt = Date.now();
       persist(STORE.chats, chats);
-      renderStream.finish(answer, chat.messages.length - 1, previousUserPrompt(chat.messages, chat.messages.length - 1));
+      await renderStream.finish(answer, chat.messages.length - 1, previousUserPrompt(chat.messages, chat.messages.length - 1));
       renderHistory();
     } catch (error) {
       if (error.name === "AbortError" && !timeout.expired()) {
@@ -3264,7 +3296,8 @@ ${SCIENCE_TUTOR_RULE}`
     updateProviderSettingsVisibility();
     el.settingsStatus.textContent = "";
     el.backupStatus.textContent = "";
-    setAdminState();
+    lockAdminPanel();
+    el.adminAccessStatus.textContent = "";
     applyLanguage(activeDictionary);
     showAnimatedPanel(el.settings);
     $("#closeSettingsButton").focus();
@@ -3276,7 +3309,53 @@ ${SCIENCE_TUTOR_RULE}`
     webSearchButtons.forEach((button) => { button.disabled = !useGemini; });
   }
   function setAdminState() {
-    el.adminPanel.hidden = true;
+    el.adminPanel.hidden = !adminUnlocked;
+    el.adminUnlockForm.hidden = adminUnlocked;
+  }
+  function lockAdminPanel() {
+    adminUnlocked = false;
+    el.adminPasswordInput.value = "";
+    el.adminApiKeyStatus.textContent = "";
+    setAdminState();
+  }
+  async function unlockAdminPanel(event) {
+    event.preventDefault();
+    const password = el.adminPasswordInput.value;
+    el.adminPasswordInput.value = "";
+    if (!password) return;
+
+    const button = $("#unlockAdminButton");
+    button.disabled = true;
+    el.adminAccessStatus.textContent = activeLocale === "vi" ? "Đang xác minh..." : "Verifying...";
+    try {
+      const response = await fetch("/api/admin/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
+      });
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error(activeLocale === "vi" ? "Máy chủ trả về phản hồi không hợp lệ." : "The server returned an invalid response.");
+      }
+      if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+      if (typeof result.apiKeyConfigured !== "boolean") {
+        throw new Error(activeLocale === "vi" ? "Máy chủ không trả trạng thái API key hợp lệ." : "The server returned an invalid API key status.");
+      }
+
+      adminUnlocked = true;
+      setAdminState();
+      renderAdminPromptEditor();
+      el.adminApiKeyStatus.textContent = result.apiKeyConfigured
+        ? (activeLocale === "vi" ? "Đã cấu hình; chatbot dùng khóa máy chủ cho mọi người." : "Configured; chat uses the server-side key for everyone.")
+        : (activeLocale === "vi" ? "Chưa cấu hình; hãy đặt GEMINI_API_KEY trong secrets của máy chủ." : "Not configured; set GEMINI_API_KEY in the server secrets.");
+      el.adminAccessStatus.textContent = activeLocale === "vi" ? "Đã mở bảng quản trị." : "Admin panel unlocked.";
+    } catch (error) {
+      el.adminAccessStatus.textContent = error.message || (activeLocale === "vi" ? "Không thể xác minh mật khẩu." : "Could not verify the password.");
+    } finally {
+      button.disabled = false;
+    }
   }
   function renderAdminPromptEditor() {
     const character = characters.find((item) => item.id === el.adminPromptCharacter.value) || characters[0];
@@ -3603,7 +3682,11 @@ ${SCIENCE_TUTOR_RULE}`
   });
   $("#closeProfileNameButton").addEventListener("click", () => hideAnimatedPanel(el.profileNameModal));
   $("#cancelProfileNameButton").addEventListener("click", () => hideAnimatedPanel(el.profileNameModal));
-  $("#closeSettingsButton").addEventListener("click", () => hideAnimatedPanel(el.settings));
+  el.adminUnlockForm.addEventListener("submit", unlockAdminPanel);
+  $("#closeSettingsButton").addEventListener("click", () => {
+    lockAdminPanel();
+    hideAnimatedPanel(el.settings);
+  });
   $("#returnToIntroButton").addEventListener("click", () => {
     hideAnimatedPanel(el.settings);
     newChat();

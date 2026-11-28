@@ -8,6 +8,7 @@ const GEMINI_MODELS = [
 const MAX_CONTEXT_MESSAGES = 15;
 const MAX_PROMPT_CHARS = 30000;
 const MAX_REQUEST_BYTES = 16 * 1024 * 1024;
+const MAX_ADMIN_REQUEST_BYTES = 2048;
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 
 export default {
@@ -23,6 +24,46 @@ export default {
         database: "not_required",
         ai: aiStatus
       }, healthy ? 200 : 503);
+    }
+
+    if (pathname === "/api/admin/verify") {
+      if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+      if (typeof env.ADMIN_PASSWORD !== "string" || !env.ADMIN_PASSWORD.trim()) {
+        return json({ error: "Quản trị viên chưa được cấu hình trên máy chủ." }, 503);
+      }
+      if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+        return json({ error: "Yêu cầu xác minh không hợp lệ." }, 400);
+      }
+      if (!env.ADMIN_LIMITER || typeof env.ADMIN_LIMITER.limit !== "function") {
+        console.error("Cloudflare admin rate limiter binding is missing or invalid.");
+        return json({ error: "Máy chủ chưa cấu hình giới hạn đăng nhập quản trị." }, 503);
+      }
+      try {
+        const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+        const rateResult = await env.ADMIN_LIMITER.limit({ key: clientIp });
+        if (!rateResult.success) {
+          return json({ error: "Quá nhiều lần thử. Hãy đợi một phút rồi thử lại." }, 429);
+        }
+      } catch (error) {
+        console.error("Cloudflare admin rate limiter failed:", error.message);
+        return json({ error: "Không thể kiểm tra giới hạn đăng nhập." }, 503);
+      }
+
+      let body;
+      try {
+        body = await readJsonBody(request, MAX_ADMIN_REQUEST_BYTES);
+      } catch (error) {
+        const status = error instanceof RequestBodyError ? error.status : 400;
+        return json({ error: "Yêu cầu xác minh không hợp lệ." }, status);
+      }
+      if (!body || typeof body !== "object" || Array.isArray(body)
+        || typeof body.password !== "string" || body.password.length < 1 || body.password.length > 256) {
+        return json({ error: "Yêu cầu xác minh không hợp lệ." }, 400);
+      }
+      if (!await matchesSecret(body.password, env.ADMIN_PASSWORD)) {
+        return json({ error: "Mật khẩu quản trị không đúng." }, 401);
+      }
+      return json({ apiKeyConfigured: getApiKeys(env).length > 0 });
     }
 
     if (pathname !== "/api/chat" && pathname !== "/api/gemini") {
@@ -73,8 +114,7 @@ export default {
 
     const payload = {
       systemInstruction: body.systemInstruction,
-      contents: body.contents,
-      generationConfig: { thinkingConfig: { thinkingLevel: "low" } }
+      contents: body.contents
     };
     if (body.enableWebSearch === true) payload.tools = [{ googleSearch: {} }];
 
@@ -145,9 +185,9 @@ class RequestBodyError extends Error {
   }
 }
 
-async function readJsonBody(request) {
+async function readJsonBody(request, maxBytes = MAX_REQUEST_BYTES) {
   const declaredLength = Number(request.headers.get("content-length"));
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BYTES) {
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
     throw new RequestBodyError(413);
   }
 
@@ -160,7 +200,7 @@ async function readJsonBody(request) {
     const { done, value } = await reader.read();
     if (done) break;
     totalBytes += value.byteLength;
-    if (totalBytes > MAX_REQUEST_BYTES) {
+    if (totalBytes > maxBytes) {
       await reader.cancel();
       throw new RequestBodyError(413);
     }
@@ -179,6 +219,21 @@ async function readJsonBody(request) {
   } catch {
     throw new RequestBodyError(400);
   }
+}
+
+async function matchesSecret(candidate, expected) {
+  const encoder = new TextEncoder();
+  const [candidateDigest, expectedDigest] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(candidate)),
+    crypto.subtle.digest("SHA-256", encoder.encode(expected))
+  ]);
+  const candidateBytes = new Uint8Array(candidateDigest);
+  const expectedBytes = new Uint8Array(expectedDigest);
+  let difference = 0;
+  for (let index = 0; index < candidateBytes.length; index += 1) {
+    difference |= candidateBytes[index] ^ expectedBytes[index];
+  }
+  return difference === 0;
 }
 
 function isValidChatRequest(body) {

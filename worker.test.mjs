@@ -5,8 +5,10 @@ import worker from "./worker.mjs";
 function createEnv(overrides = {}) {
   return {
     GEMINI_API_KEY: "test-only-secret",
+    ADMIN_PASSWORD: "test-admin-password",
     GEMINI_MODEL: "test-model",
     CHAT_LIMITER: { limit: async () => ({ success: true }) },
+    ADMIN_LIMITER: { limit: async () => ({ success: true }) },
     ...overrides
   };
 }
@@ -26,6 +28,42 @@ test("health reports missing Gemini secret", async () => {
 
   assert.equal(response.status, 503);
   assert.equal(body.ai, "not_configured");
+});
+
+test("admin verification returns readiness without exposing secrets", async () => {
+  const response = await worker.fetch(new Request("https://worker.test/api/admin/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: "test-admin-password" })
+  }), createEnv());
+  const body = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.equal(JSON.parse(body).apiKeyConfigured, true);
+  assert.doesNotMatch(body, /test-only-secret|test-admin-password/);
+});
+
+test("admin verification rejects incorrect passwords", async () => {
+  const response = await worker.fetch(new Request("https://worker.test/api/admin/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: "wrong-password" })
+  }), createEnv());
+
+  assert.equal(response.status, 401);
+});
+
+test("admin verification requires configured password and rate limiter", async () => {
+  const request = new Request("https://worker.test/api/admin/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: "test-admin-password" })
+  });
+  const missingPassword = await worker.fetch(request, createEnv({ ADMIN_PASSWORD: "" }));
+  assert.equal(missingPassword.status, 503);
+
+  const missingLimiter = await worker.fetch(request.clone(), createEnv({ ADMIN_LIMITER: undefined }));
+  assert.equal(missingLimiter.status, 503);
 });
 
 test("chat rejects invalid payloads before contacting Gemini", async () => {

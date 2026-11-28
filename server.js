@@ -5,18 +5,21 @@ require("dotenv").config();
 const express = require("express");
 const helmet = require("helmet");
 const { rateLimit } = require("express-rate-limit");
+const { createHash, timingSafeEqual } = require("node:crypto");
 const { Pool } = require("pg");
 
 const app = express();
 const root = __dirname;
 const port = Number(process.env.PORT) || 3000;
 const host = process.env.HOST || "127.0.0.1";
-const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-const apiKey = [
+const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+const apiKeys = [
   process.env.GEMINI_API_KEY,
+  process.env.GEMINI_KEY_1,
+  process.env.GEMINI_KEY_2,
   process.env.GEMINI_API_KEY_1,
   process.env.GEMINI_API_KEY_2
-].map((value) => typeof value === "string" ? value.trim() : "").find(Boolean) || "";
+].map((value) => typeof value === "string" ? value.trim() : "").filter(Boolean);
 const maxContextMessages = 15;
 const maxJsonBytes = "16mb";
 const database = process.env.DATABASE_URL
@@ -34,7 +37,12 @@ app.use(helmet({
   contentSecurityPolicy: false,
   crossOriginEmbedderPolicy: false
 }));
-app.use(express.json({ limit: maxJsonBytes }));
+const parseJsonBody = express.json({ limit: maxJsonBytes });
+const parseAdminJsonBody = express.json({ limit: "2kb" });
+app.use((req, res, next) => {
+  const parser = req.path === "/api/admin/verify" ? parseAdminJsonBody : parseJsonBody;
+  parser(req, res, next);
+});
 
 const chatLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -42,6 +50,13 @@ const chatLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Tạm thời có quá nhiều yêu cầu. Hãy thử lại sau một phút." }
+});
+const adminLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Quá nhiều lần thử. Hãy đợi một phút rồi thử lại." }
 });
 
 app.get("/api/health", async (req, res) => {
@@ -56,7 +71,7 @@ app.get("/api/health", async (req, res) => {
     }
   }
 
-  const aiStatus = apiKey ? "ready" : "not_configured";
+  const aiStatus = apiKeys.length ? "ready" : "not_configured";
   const healthy = databaseStatus === "ready" && aiStatus === "ready";
   res.status(healthy ? 200 : 503).json({
     status: healthy ? "ok" : "setup_required",
@@ -65,8 +80,26 @@ app.get("/api/health", async (req, res) => {
   });
 });
 
-app.post("/api/chat", chatLimiter, async (req, res) => {
-  if (!apiKey) {
+app.post("/api/admin/verify", adminLimiter, (req, res) => {
+  const expectedPassword = process.env.ADMIN_PASSWORD;
+  const password = req.body && req.body.password;
+  if (typeof expectedPassword !== "string" || !expectedPassword.trim()) {
+    res.status(503).json({ error: "Quản trị viên chưa được cấu hình trên máy chủ." });
+    return;
+  }
+  if (typeof password !== "string" || password.length < 1 || password.length > 256) {
+    res.status(400).json({ error: "Yêu cầu xác minh không hợp lệ." });
+    return;
+  }
+  if (!passwordsMatch(password, expectedPassword)) {
+    res.status(401).json({ error: "Mật khẩu quản trị không đúng." });
+    return;
+  }
+  res.set("Cache-Control", "no-store").json({ apiKeyConfigured: apiKeys.length > 0 });
+});
+
+app.post(["/api/chat", "/api/gemini"], chatLimiter, async (req, res) => {
+  if (!apiKeys.length) {
     res.status(503).json({ error: "Gemini chưa được cấu hình trên máy chủ." });
     return;
   }
@@ -80,37 +113,41 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
     if (!res.writableEnded) controller.abort();
   });
 
-  let upstream;
-  try {
-    const url = new URL(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent`
-    );
-    url.searchParams.set("alt", "sse");
-    const payload = {
-      systemInstruction: req.body.systemInstruction,
-      contents: req.body.contents,
-      generationConfig: { thinkingConfig: { thinkingLevel: "low" } }
-    };
-    if (req.body.enableWebSearch === true) payload.tools = [{ googleSearch: {} }];
+  const payload = {
+    systemInstruction: req.body.systemInstruction,
+    contents: req.body.contents
+  };
+  if (req.body.enableWebSearch === true) payload.tools = [{ googleSearch: {} }];
 
-    upstream = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal
-    });
-  } catch (error) {
-    if (controller.signal.aborted) return;
-    console.error("Gemini request could not be started:", error.message);
-    res.status(502).json({ error: "Không thể kết nối dịch vụ AI. Hãy thử lại sau." });
-    return;
+  let upstream;
+  let lastStatus = 502;
+  requests: for (const apiKey of apiKeys) {
+    for (const model of GEMINI_MODELS) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+      try {
+        upstream = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error(`Gemini request for ${model} could not be started:`, error.message);
+        res.status(502).json({ error: "Không thể kết nối dịch vụ AI. Hãy thử lại sau." });
+        return;
+      }
+
+      if (upstream.ok) break requests;
+      lastStatus = upstream.status;
+      if (upstream.status === 404) continue;
+      if ([401, 403, 429].includes(upstream.status)) break;
+      break requests;
+    }
   }
 
   if (!upstream.ok) {
-    let message = `Gemini trả về lỗi HTTP ${upstream.status}.`;
+    let message = `Gemini trả về lỗi HTTP ${lastStatus}.`;
     try {
       const payload = await upstream.json();
       if (payload.error && typeof payload.error.message === "string") message = payload.error.message;
@@ -197,6 +234,12 @@ function isValidChatRequest(body) {
         && part.inlineData.data.length <= 12 * 1024 * 1024;
     });
   });
+}
+
+function passwordsMatch(candidate, expected) {
+  const candidateDigest = createHash("sha256").update(candidate, "utf8").digest();
+  const expectedDigest = createHash("sha256").update(expected, "utf8").digest();
+  return timingSafeEqual(candidateDigest, expectedDigest);
 }
 
 const server = app.listen(port, host, () => {
